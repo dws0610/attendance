@@ -10,6 +10,24 @@ export const FIREBASE_CONFIG = {
 
 export const ADMIN_PIN = "1111";
 
+export const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyBzyHKJrpDf7n7aLEGjy8mZ7uwFe764918",
+  authDomain: "yonhi-attendance.firebaseapp.com",
+  databaseURL: "https://yonhi-attendance-default-rtdb.firebaseio.com",
+  projectId: "yonhi-attendance",
+  storageBucket: "yonhi-attendance.firebasestorage.app",
+  messagingSenderId: "212007135861",
+  appId: "1:212007135861:web:61cd5a4459bd18505a263c"
+};
+
+export const ADMIN_PIN = "1234";
+
+export const SUPER_ADMIN = {
+  name: "admin",
+  pin: "1111",
+  label: "총제어권자"
+};
+
 export const ROSTER_STUDENTS = [
   {"grade":"3","classNo":"1","num":"1","name":"김가온"},
   {"grade":"3","classNo":"1","num":"2","name":"김대건"},

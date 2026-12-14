@@ -20,6 +20,9 @@
       --err-bg: #fef2f2;
       --err-bd: #ef4444;
       --err-tx: #b91c1c;
+      --warn-bg: #fffbeb;
+      --warn-bd: #fcd34d;
+      --warn-tx: #92400e;
     }
 
     * { box-sizing: border-box; }
@@ -81,7 +84,7 @@
       padding: 12px 16px;
       font-size: 14px;
       font-weight: 600;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -96,6 +99,32 @@
       padding: 4px 10px;
       border-radius: 999px;
       white-space: nowrap;
+    }
+
+    .notice-card {
+      display: none;
+      margin-bottom: 14px;
+      padding: 13px 15px;
+      border-radius: 14px;
+      background: var(--warn-bg);
+      border: 1.5px solid var(--warn-bd);
+      color: var(--warn-tx);
+    }
+
+    .notice-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 800;
+      margin-bottom: 5px;
+    }
+
+    .notice-body {
+      font-size: 14px;
+      font-weight: 700;
+      color: #451a03;
+      white-space: pre-line;
     }
 
     .toast-box {
@@ -273,6 +302,14 @@
       <span class="now-badge">자동 고정</span>
     </div>
 
+    <div class="notice-card" id="todayNoticeCard">
+      <div class="notice-header">
+        <span>📢 오늘의 공지사항</span>
+        <span id="todayNoticeMeta"></span>
+      </div>
+      <div class="notice-body" id="todayNoticeText"></div>
+    </div>
+
     <div class="toast-box" id="toastBox"></div>
 
     <div class="section-block">
@@ -299,14 +336,14 @@
 
   <div class="modal-backdrop" id="adminModal">
     <div class="modal-card">
-      <h3>관리자 인증</h3>
+      <h3>교사모드 인증</h3>
       <div class="modal-field">
-        <label>반 (예: 309 또는 9)</label>
-        <input type="text" id="admClass" placeholder="반 입력">
+        <label>반 (총제어권자는 비워두거나 admin 입력)</label>
+        <input type="text" id="admClass" placeholder="예: 309 또는 9">
       </div>
       <div class="modal-field">
         <label>이름</label>
-        <input type="text" id="admName" placeholder="이름 입력">
+        <input type="text" id="admName" placeholder="이름 또는 admin 입력">
       </div>
       <div class="modal-field">
         <label>PIN 번호</label>
@@ -321,8 +358,8 @@
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getDatabase, ref, set } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
-    import { FIREBASE_CONFIG, ADMIN_PIN, ROSTER_STUDENTS, ADMIN_LIST } from "./firebase-config.js";
+    import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+    import { FIREBASE_CONFIG, ADMIN_PIN, SUPER_ADMIN, ROSTER_STUDENTS, ADMIN_LIST } from "./firebase-config.js";
 
     const app = initializeApp(FIREBASE_CONFIG);
     const db = getDatabase(app);
@@ -331,6 +368,8 @@
     let selectedClass = null;
     let selectedStudent = null;
     let isSubmitting = false;
+    let currentNoticeDate = null;
+    let unsubscribeNotice = null;
 
     function pad(n) {
       return String(n).padStart(2, "0");
@@ -351,10 +390,36 @@
       box.style.display = "block";
     }
 
+    function subscribeTodayNotice(dateStr) {
+      if (currentNoticeDate === dateStr && unsubscribeNotice) return;
+      if (unsubscribeNotice) {
+        unsubscribeNotice();
+        unsubscribeNotice = null;
+      }
+      currentNoticeDate = dateStr;
+
+      unsubscribeNotice = onValue(ref(db, `notices/${dateStr}`), (snap) => {
+        const data = snap.val();
+        const card = document.getElementById("todayNoticeCard");
+        const textEl = document.getElementById("todayNoticeText");
+        const metaEl = document.getElementById("todayNoticeMeta");
+
+        if (data && data.message && String(data.message).trim()) {
+          textEl.textContent = String(data.message).trim();
+          metaEl.textContent = data.author ? `${data.author} · ${dateStr}` : dateStr;
+          card.style.display = "block";
+        } else {
+          card.style.display = "none";
+        }
+      });
+    }
+
     function startLiveClock() {
       const updateText = () => {
         const d = new Date();
-        document.getElementById("nowClockText").textContent = `출석 일시 · ${getDateStr(d)} ${getTimeStr(d)}`;
+        const dateStr = getDateStr(d);
+        document.getElementById("nowClockText").textContent = `출석 일시 · ${dateStr} ${getTimeStr(d)}`;
+        subscribeTodayNotice(dateStr);
       };
       updateText();
       setInterval(updateText, 1000);
@@ -533,6 +598,18 @@
       const nameInput = document.getElementById("admName").value.replace(/\s+/g, "").trim();
       const pinInput = document.getElementById("admPin").value.trim();
 
+      const superName = String(SUPER_ADMIN?.name || "admin").replace(/\s+/g, "").trim();
+      const superPin = String(SUPER_ADMIN?.pin || "1111").trim();
+
+      if (nameInput === superName && pinInput === superPin) {
+        sessionStorage.setItem("att_admin_auth", "true");
+        sessionStorage.setItem("att_admin_role", "super");
+        sessionStorage.setItem("att_admin_user", `${SUPER_ADMIN?.label || "총제어권자"} (${SUPER_ADMIN?.name || "admin"})`);
+        sessionStorage.setItem("att_admin_class", "");
+        window.location.href = "./admin.html";
+        return;
+      }
+
       if (pinInput !== String(ADMIN_PIN).trim()) {
         return showToast("PIN 번호가 일치하지 않습니다.", true);
       }
@@ -546,10 +623,11 @@
       });
 
       if (!matched) {
-        return showToast("관리자 명단에서 반과 이름을 찾을 수 없습니다.", true);
+        return showToast("교사 명단에서 반과 이름을 찾을 수 없습니다.", true);
       }
 
       sessionStorage.setItem("att_admin_auth", "true");
+      sessionStorage.setItem("att_admin_role", "teacher");
       sessionStorage.setItem("att_admin_user", `${matched.classRaw} ${matched.name}`);
       sessionStorage.setItem("att_admin_class", matched.classRaw);
       window.location.href = "./admin.html";

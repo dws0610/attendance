@@ -11,8 +11,8 @@ export const FIREBASE_CONFIG = {
 export const ADMIN_PIN = "1111";
 
 export const SUPER_ADMIN = {
-  name: "admin@",
-  pin: "1111@",
+  name: "admin",
+  pin: "1111",
   label: "admin"
 };
 

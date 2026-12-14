@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>교사모드 · 학생 출석 및 실시간 공지 관리</title>
+  <title>교사모드 · 학생 출석 및 활동 공지 관리</title>
   <style>
     :root {
       --bg: #f3f5f8;
@@ -163,7 +163,7 @@
 
     textarea.notice-input {
       width: 100%;
-      min-height: 74px;
+      min-height: 76px;
       padding: 10px 12px;
       font-size: 14px;
       font-family: inherit;
@@ -172,6 +172,12 @@
       background: #fff;
       color: var(--text);
       resize: vertical;
+    }
+
+    textarea.notice-input:disabled {
+      background: #fef3c7;
+      color: #78350f;
+      cursor: not-allowed;
     }
 
     .notice-actions {
@@ -457,7 +463,7 @@
   <div id="adminDashboard" style="display:none;">
     <div class="header">
       <div>
-        <h2 style="margin:0; font-size:20px; font-weight:800;">교사모드 · 학생 출석 및 실시간 공지</h2>
+        <h2 style="margin:0; font-size:20px; font-weight:800;">교사모드 · 학생 출석 및 활동 공지</h2>
         <span id="adminBadge" style="font-size:12px; color:var(--muted);"></span>
       </div>
       <div class="header-actions">
@@ -482,45 +488,51 @@
       <div class="all-class-strip" id="allClassSummaryStrip"></div>
 
       <div class="date-bar">
-        <label for="selectedDateInput" style="font-size:13px; font-weight:700; color:var(--muted);">조회 및 공지 날짜</label>
+        <label for="selectedDateInput" style="font-size:13px; font-weight:700; color:var(--muted);">날짜 선택 (날짜별 활동 공지 &amp; 출결)</label>
         <input type="date" id="selectedDateInput">
         <button type="button" id="todayBtn">오늘</button>
-        <button type="button" id="togglePastNoticesBtn">지난 공지 이력</button>
+        <button type="button" id="togglePastNoticesBtn">날짜별 공지 이력</button>
         <span id="dateModeHint" style="font-size:12px; color:var(--muted);"></span>
       </div>
 
       <div class="notice-box">
         <div class="notice-box-title">
-          <span id="noticeDateLabel">📢 선택한 날짜 공지사항</span>
+          <span id="noticeDateLabel">📢 선택한 날짜 활동 공지사항</span>
           <span id="noticeSavedStatus" style="font-size:12px; font-weight:700;"></span>
         </div>
 
-        <div class="template-row">
-          <span style="font-size:12px; font-weight:800; color:#92400e;">빠른 문구:</span>
-          <button type="button" class="tpl-chip" data-tag="탑승안내" data-text="오늘 16:30 정문 앞 탑승 예정입니다. 10분 전까지 모여 주세요.">탑승시간 안내</button>
-          <button type="button" class="tpl-chip" data-tag="주의사항" data-text="활동 중 안전 수칙을 꼭 지켜 주세요. 개인 물통과 준비물을 챙겨 주세요.">주의사항</button>
-          <button type="button" class="tpl-chip" data-tag="집합/이동" data-text="출석체크 후 지정된 장소로 바로 이동해 주세요.">집합/이동</button>
+        <div id="superNoticeControls">
+          <div class="template-row">
+            <span style="font-size:12px; font-weight:800; color:#92400e;">빠른 문구:</span>
+            <button type="button" class="tpl-chip" data-tag="탑승안내" data-text="오늘 16:30 정문 앞 탑승 예정입니다. 10분 전까지 모여 주세요.">탑승시간 안내</button>
+            <button type="button" class="tpl-chip" data-tag="주의사항" data-text="활동 중 안전 수칙을 꼭 지켜 주세요. 개인 물통과 준비물을 챙겨 주세요.">주의사항</button>
+            <button type="button" class="tpl-chip" data-tag="집합/이동" data-text="출석체크 후 지정된 장소로 바로 이동해 주세요.">집합/이동</button>
+          </div>
         </div>
 
-        <textarea class="notice-input" id="noticeTextarea" placeholder="예) 오늘 16:30 정문 앞 탑승 / 주의사항 등 날짜별 공지사항을 입력하세요."></textarea>
+        <textarea class="notice-input" id="noticeTextarea" placeholder="총제어권자(admin)가 날짜를 선택해 활동 공지사항을 입력하면 학생 출석 2단계 팝업에 표시됩니다."></textarea>
 
-        <div class="notice-actions">
+        <div class="notice-actions" id="superNoticeActionRow">
           <select id="noticeTagSelect">
-            <option value="공지">말머리: 공지</option>
+            <option value="활동공지">말머리: 활동공지</option>
             <option value="탑승안내">말머리: 탑승안내</option>
             <option value="주의사항">말머리: 주의사항</option>
             <option value="일정안내">말머리: 일정안내</option>
           </select>
-          <button type="button" class="primary" id="saveNoticeBtn">공지 저장 및 실시간 전송</button>
+          <button type="button" class="primary" id="saveNoticeBtn">해당 날짜 활동 공지 저장</button>
           <button type="button" class="danger" id="deleteNoticeBtn">공지 삭제</button>
         </div>
 
-        <div class="ack-summary" id="adminNoticeAckSummary">학생 공지 확인 현황: 확인 기록 없음</div>
+        <div id="teacherReadOnlyNoticeHint" style="display:none; font-size:12px; font-weight:700; color:#92400e; margin-top:8px;">
+          ※ 날짜별 활동 공지 작성·수정은 총제어권자(admin) 전용입니다. 일반 교사는 내용과 학생 확인 현황을 열람할 수 있습니다.
+        </div>
+
+        <div class="ack-summary" id="adminNoticeAckSummary">학생 활동 공지 확인 현황: 확인 기록 없음</div>
         <div class="past-notices-drawer" id="pastNoticesDrawer"></div>
       </div>
 
       <div style="font-size:12px; color:var(--muted); margin-top:14px;">
-        카드를 누르면 <strong>출석 / 지각 / 결석 / 조퇴</strong>를 선택할 수 있고, 빨간 <strong>✕</strong>를 누르면 선택한 날짜의 기록이 삭제되어 다시 출석할 수 있습니다.
+        카드를 누르면 <strong>출석 / 지각 / 결석 / 조퇴</strong>를 선택할 수 있고, 빨간 <strong>✕</strong>를 누르면 선택한 날짜의 기록이 삭제되어 학생 화면도 즉시 미출석 상태로 돌아갑니다.
       </div>
       <div class="student-grid" id="myClassStudentGrid"></div>
     </div>
@@ -559,7 +571,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import { getDatabase, ref, set, remove, get, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
-    import { FIREBASE_CONFIG, ADMIN_PIN, SUPER_ADMIN, ROSTER_STUDENTS, ADMIN_LIST } from "./firebase-config.js";
+    import { FIREBASE_CONFIG, ADMIN_PIN, SUPER_ADMIN, ROSTER_STUDENTS, ADMIN_LIST } from "./firebase-config.js?v=3";
 
     const app = initializeApp(FIREBASE_CONFIG);
     const db = getDatabase(app);
@@ -613,7 +625,7 @@
       return Promise.race([
         promise,
         new Promise((_, reject) =>
-          setTimeout(() => reject(new Error("Firebase 응답 시간 초과 (Realtime Database 생성 및 규칙 게시 여부를 확인해 주세요)")), ms)
+          setTimeout(() => reject(new Error("Firebase 응답 시간 초과 (인터넷 또는 DB 설정 확인)")), ms)
         )
       ]);
     }
@@ -799,7 +811,7 @@
       if (unsubscribeNotice) { unsubscribeNotice(); unsubscribeNotice = null; }
       if (unsubscribeAck) { unsubscribeAck(); unsubscribeAck = null; }
 
-      document.getElementById("noticeDateLabel").textContent = `📢 ${dateStr} 공지사항`;
+      document.getElementById("noticeDateLabel").textContent = `📢 ${dateStr} 활동 공지사항`;
       unsubscribeNotice = onValue(ref(db, `notices/${dateStr}`), (snap) => {
         const data = snap.val();
         const textarea = document.getElementById("noticeTextarea");
@@ -812,9 +824,9 @@
           tagSelect.value = data.tag;
         }
         if (data && data.message) {
-          statusEl.textContent = `실시간 게시 중 (${data.author || "교사"} · ${data.updatedAt || ""})`;
+          statusEl.textContent = `게시 중 (${data.author || "총제어권자"} · ${data.updatedAt || ""})`;
         } else {
-          statusEl.textContent = "등록된 공지 없음";
+          statusEl.textContent = "등록된 활동 공지 없음";
         }
       });
 
@@ -823,21 +835,29 @@
         const list = Object.values(val);
         const summaryEl = document.getElementById("adminNoticeAckSummary");
         if (list.length === 0) {
-          summaryEl.textContent = "학생 공지 확인 현황: 아직 확인 기록 없음";
+          summaryEl.textContent = "학생 활동 공지 확인 현황: 아직 확인 기록 없음";
         } else {
           const names = list.map(x => `${x.who} (${x.time})`).join(", ");
-          summaryEl.textContent = `학생 공지 확인 (${list.length}명): ${names}`;
+          summaryEl.textContent = `학생 활동 공지 확인 (${list.length}명): ${names}`;
         }
       });
     }
 
     function showDashboard() {
+      const superMode = isSuperAdmin();
       document.getElementById("authBox").style.display = "none";
       document.getElementById("adminDashboard").style.display = "block";
       const userInfo = sessionStorage.getItem("att_admin_user") || "인증됨";
       document.getElementById("adminBadge").textContent = `접속자 · ${userInfo}`;
-      document.getElementById("superBadge").style.display = isSuperAdmin() ? "inline-block" : "none";
-      document.getElementById("superRosterPanel").style.display = isSuperAdmin() ? "block" : "none";
+
+      document.getElementById("superBadge").style.display = superMode ? "inline-block" : "none";
+      document.getElementById("superRosterPanel").style.display = superMode ? "block" : "none";
+
+      // 활동 공지사항 작성·수정·삭제는 총제어권자(admin) 전용
+      document.getElementById("superNoticeControls").style.display = superMode ? "block" : "none";
+      document.getElementById("superNoticeActionRow").style.display = superMode ? "flex" : "none";
+      document.getElementById("noticeTextarea").disabled = !superMode;
+      document.getElementById("teacherReadOnlyNoticeHint").style.display = superMode ? "none" : "block";
 
       populateClassButtons();
       const activeDate = getActiveDateStr();
@@ -922,7 +942,7 @@
         return;
       }
       drawer.style.display = "block";
-      drawer.textContent = "지난 공지 이력을 불러오는 중...";
+      drawer.textContent = "날짜별 활동 공지 이력을 불러오는 중...";
 
       try {
         const snap = await withTimeout(get(ref(db, "notices")));
@@ -932,14 +952,14 @@
           .sort((a, b) => b[0].localeCompare(a[0]));
 
         if (entries.length === 0) {
-          drawer.textContent = "저장된 공지 이력이 없습니다.";
+          drawer.textContent = "저장된 활동 공지 이력이 없습니다.";
           return;
         }
 
         drawer.innerHTML = entries.map(([dateKey, item]) => `
           <div class="past-notice-row">
             <div>
-              <div style="font-weight:800; color:#92400e;">[${item.tag || "공지"}] ${dateKey} · ${item.author || ""}</div>
+              <div style="font-weight:800; color:#92400e;">[${item.tag || "활동공지"}] ${dateKey} · ${item.author || ""}</div>
               <div style="margin-top:2px; white-space:pre-line;">${String(item.message).trim()}</div>
             </div>
             <button type="button" data-jump-date="${dateKey}">이 날짜 열기</button>
@@ -961,6 +981,7 @@
 
     document.querySelectorAll(".tpl-chip").forEach(chip => {
       chip.addEventListener("click", () => {
+        if (!isSuperAdmin()) return;
         document.getElementById("noticeTagSelect").value = chip.dataset.tag;
         document.getElementById("noticeTextarea").value = chip.dataset.text;
         document.getElementById("noticeTextarea").focus();
@@ -968,15 +989,18 @@
     });
 
     document.getElementById("saveNoticeBtn").addEventListener("click", async () => {
+      if (!isSuperAdmin()) {
+        return showMiniToast("활동 공지는 총제어권자(admin)만 저장할 수 있습니다.", true);
+      }
       const targetDate = getActiveDateStr();
       const msg = document.getElementById("noticeTextarea").value.trim();
       const tag = document.getElementById("noticeTagSelect").value;
       if (!msg) {
-        return showMiniToast("공지 내용을 입력해 주세요.", true);
+        return showMiniToast("활동 공지 내용을 입력해 주세요.", true);
       }
       const now = new Date();
       const timeStr = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
-      const author = sessionStorage.getItem("att_admin_user") || "교사";
+      const author = sessionStorage.getItem("att_admin_user") || "총제어권자";
 
       try {
         await withTimeout(set(ref(db, `notices/${targetDate}`), {
@@ -986,19 +1010,22 @@
           author,
           updatedAt: `${getTodayStr()} ${timeStr}`
         }));
-        showMiniToast(`${targetDate} [${tag}] 공지사항 실시간 전송 완료`, false);
+        showMiniToast(`${targetDate} [${tag}] 활동 공지 저장 완료`, false);
       } catch (err) {
         showMiniToast("공지 저장 오류: " + err.message, true);
       }
     });
 
     document.getElementById("deleteNoticeBtn").addEventListener("click", async () => {
+      if (!isSuperAdmin()) {
+        return showMiniToast("활동 공지는 총제어권자(admin)만 삭제할 수 있습니다.", true);
+      }
       const targetDate = getActiveDateStr();
       try {
         await withTimeout(remove(ref(db, `notices/${targetDate}`)));
         await withTimeout(remove(ref(db, `notice_acks/${targetDate}`)));
         document.getElementById("noticeTextarea").value = "";
-        showMiniToast(`${targetDate} 공지사항 및 확인 기록 삭제 완료`, false);
+        showMiniToast(`${targetDate} 활동 공지 및 확인 기록 삭제 완료`, false);
       } catch (err) {
         showMiniToast("공지 삭제 오류: " + err.message, true);
       }

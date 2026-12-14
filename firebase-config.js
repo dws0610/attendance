@@ -8,7 +8,7 @@ export const FIREBASE_CONFIG = {
   appId: "1:212007135861:web:61cd5a4459bd18505a263c"
 };
 
-export const ADMIN_PIN = "1111";
+export const ADMIN_PIN = "1234";
 
 export const SUPER_ADMIN = {
   name: "admin",

@@ -137,9 +137,7 @@
       gap: 6px;
     }
 
-    .notice-box.secondary .notice-box-title {
-      color: #1e3a8a;
-    }
+    .notice-box.secondary .notice-box-title { color: #1e3a8a; }
 
     .template-row {
       display: flex;
@@ -175,9 +173,7 @@
       resize: vertical;
     }
 
-    textarea.notice-input.secondary {
-      border-color: #3b82f6;
-    }
+    textarea.notice-input.secondary { border-color: #3b82f6; }
 
     .notice-actions {
       display: flex;
@@ -322,7 +318,7 @@
       padding: 13px;
       background: #fff;
       cursor: pointer;
-      transition: all 0.12s ease;
+      transition: transform 0.12s ease, border-color 0.12s ease;
     }
 
     .stu-card-wrap:hover { border-color: #94a3b8; transform: translateY(-1px); }
@@ -493,7 +489,6 @@
         <span id="dateModeHint" style="font-size:12px; color:var(--muted);"></span>
       </div>
 
-      <!-- 1차 활동 공지사항 (교사 및 관리자 작성 가능) -->
       <div class="notice-box">
         <div class="notice-box-title">
           <span id="noticeDateLabel">📢 선택한 날짜 활동 공지사항</span>
@@ -524,7 +519,6 @@
         <div class="past-notices-drawer" id="pastNoticesDrawer"></div>
       </div>
 
-      <!-- 2차 공지사항 (관리자 전용) -->
       <div class="notice-box secondary" id="secondaryNoticeBox">
         <div class="notice-box-title">
           <span id="notice2DateLabel">📌 선택한 날짜 2차 공지사항</span>
@@ -582,7 +576,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import { getDatabase, ref, set, remove, get, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
-    import { FIREBASE_CONFIG, ADMIN_PIN, SUPER_ADMIN, ROSTER_STUDENTS, ADMIN_LIST } from "./firebase-config.js?v=4";
+    import { FIREBASE_CONFIG, ADMIN_PIN, SUPER_ADMIN, ROSTER_STUDENTS, ADMIN_LIST } from "./firebase-config.js?v=5";
 
     const app = initializeApp(FIREBASE_CONFIG);
     const db = getDatabase(app);
@@ -591,17 +585,12 @@
     const addedSnippets = [];
 
     let dateRecordsMap = {};
-    let unsubscribeDate = null;
-    let unsubscribeNotice = null;
-    let unsubscribeNotice2 = null;
-    let unsubscribeAck = null;
+    let unsubs = [];
     let pendingStudent = null;
     let selectedClassKey = "";
     let toastTimeout = null;
 
-    function pad(n) {
-      return String(n).padStart(2, "0");
-    }
+    const pad = (n) => String(n).padStart(2, "0");
 
     function getTodayStr() {
       const d = new Date();
@@ -612,11 +601,19 @@
       return document.getElementById("selectedDateInput").value || getTodayStr();
     }
 
-    function isSuperAdmin() {
-      return sessionStorage.getItem("att_admin_role") === "super";
+    const isSuperAdmin = () => sessionStorage.getItem("att_admin_role") === "super";
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
     }
 
-    document.getElementById("selectedDateInput").value = getTodayStr();
+    function makeStudentKey(grade, classNo, num, name) {
+      return `${grade}_${classNo}_${num}_${name}`.replace(/[.#$/\[\]]/g, "_");
+    }
 
     function showLoginMsg(msg) {
       const box = document.getElementById("loginMsgBox");
@@ -642,8 +639,11 @@
       ]);
     }
 
-    function makeStudentKey(grade, classNo, num, name) {
-      return `${grade}_${classNo}_${num}_${name}`.replace(/[.#$/\[\]]/g, "_");
+    function clearSubscriptions() {
+      for (const fn of unsubs) {
+        if (typeof fn === "function") fn();
+      }
+      unsubs = [];
     }
 
     function renderAllClassSummary(targetDate) {
@@ -654,20 +654,17 @@
       }
 
       const classTotals = new Map();
-      dynamicRoster.forEach(s => {
+      for (const s of dynamicRoster) {
         const g = String(s.grade).trim();
         const c = String(s.classNo).trim();
         const key = `${g}|${c}`;
-        if (!classTotals.has(key)) {
-          classTotals.set(key, { label: `${c}반`, total: 0, checked: 0 });
-        }
+        if (!classTotals.has(key)) classTotals.set(key, { label: `${c}반`, total: 0, checked: 0 });
         const entry = classTotals.get(key);
         entry.total++;
-        const stuKey = makeStudentKey(g, c, s.num, s.name);
-        if (dateRecordsMap[stuKey]) entry.checked++;
-      });
+        if (dateRecordsMap[makeStudentKey(g, c, s.num, s.name)]) entry.checked++;
+      }
 
-      const parts = Array.from(classTotals.values()).map(v => `${v.label} ${v.checked}/${v.total}`);
+      const parts = Array.from(classTotals.values()).map((v) => `${v.label} ${v.checked}/${v.total}`);
       strip.textContent = `전체 반 현황 (${targetDate}) · ` + parts.join("  |  ");
       strip.style.display = "block";
     }
@@ -676,14 +673,12 @@
       const row = document.getElementById("myClassBtnRow");
       const pairMap = new Map();
 
-      dynamicRoster.forEach(s => {
+      for (const s of dynamicRoster) {
         const g = String(s.grade).trim();
         const c = String(s.classNo).trim();
         const key = `${g}|${c}`;
-        if (!pairMap.has(key)) {
-          pairMap.set(key, { grade: g, classNo: c, label: `${c}반` });
-        }
-      });
+        if (!pairMap.has(key)) pairMap.set(key, { grade: g, classNo: c, label: `${c}반` });
+      }
 
       const items = Array.from(pairMap.values()).sort((a, b) =>
         (Number(a.grade) - Number(b.grade)) || (Number(a.classNo) - Number(b.classNo))
@@ -692,7 +687,7 @@
       let defaultKey = items.length > 0 ? `${items[0].grade}|${items[0].classNo}` : "";
       const admCls = String(sessionStorage.getItem("att_admin_class") || "").trim();
       if (admCls) {
-        const matched = items.find(it =>
+        const matched = items.find((it) =>
           it.classNo === admCls ||
           `${it.grade}0${it.classNo}` === admCls ||
           String(parseInt(admCls.slice(1), 10)) === it.classNo
@@ -704,16 +699,16 @@
         selectedClassKey = defaultKey;
       }
 
-      row.innerHTML = items.map(it => {
+      row.innerHTML = items.map((it) => {
         const key = `${it.grade}|${it.classNo}`;
-        const activeCls = (key === selectedClassKey) ? "class-chip-btn active" : "class-chip-btn";
-        return `<button type="button" class="${activeCls}" data-key="${key}">${it.label}</button>`;
+        const activeCls = key === selectedClassKey ? "class-chip-btn active" : "class-chip-btn";
+        return `<button type="button" class="${activeCls}" data-key="${escapeHtml(key)}">${escapeHtml(it.label)}</button>`;
       }).join("");
 
-      row.querySelectorAll("button").forEach(btn => {
+      row.querySelectorAll("button").forEach((btn) => {
         btn.addEventListener("click", () => {
           selectedClassKey = btn.dataset.key;
-          populateClassButtons();
+          row.querySelectorAll("button").forEach((b) => b.classList.toggle("active", b === btn));
           renderCards();
         });
       });
@@ -731,237 +726,170 @@
 
       const [g, c] = selectedClassKey.split("|");
       const classStudents = dynamicRoster
-        .filter(s => String(s.grade).trim() === g && String(s.classNo).trim() === c)
+        .filter((s) => String(s.grade).trim() === g && String(s.classNo).trim() === c)
         .sort((a, b) => Number(a.num) - Number(b.num));
 
       const today = getTodayStr();
       document.getElementById("dateModeHint").textContent =
         targetDate === today ? "오늘 기록 실시간 연동" : `${targetDate} 기록 조회 중`;
 
-      let countPresent = 0;
-      let countLate = 0;
-      let countAbsent = 0;
-      let countEarly = 0;
+      const counts = { 출석: 0, 지각: 0, 결석: 0, 조퇴: 0 };
+      const frag = document.createDocumentFragment();
 
-      grid.innerHTML = classStudents.map(stu => {
+      for (const stu of classStudents) {
         const key = makeStudentKey(g, c, stu.num, stu.name);
-        const rec = dateRecordsMap[key];
-        const st = rec ? rec.status : "";
+        const st = dateRecordsMap[key]?.status || "";
+        if (st && st in counts) counts[st]++;
 
-        if (st === "출석") countPresent++;
-        else if (st === "지각") countLate++;
-        else if (st === "결석") countAbsent++;
-        else if (st === "조퇴") countEarly++;
-
-        const clsName = st ? `stu-card-wrap checked-${st}` : "stu-card-wrap";
-        const pillText = st ? st : "미체크";
-        const xBtnHtml = st
-          ? `<button type="button" class="reset-x-btn" title="출석 다시 하기" data-reset-key="${key}" data-stu-label="${stu.num}번 ${stu.name}">✕</button>`
-          : "";
-
-        return `
-          <div class="${clsName}" data-g="${g}" data-c="${c}" data-num="${stu.num}" data-name="${stu.name}">
-            ${xBtnHtml}
-            <div style="font-size:12px; font-weight:600; color:var(--muted); padding-right:24px;">${stu.num}번</div>
-            <div style="font-size:16px; font-weight:800; margin-top:2px;">${stu.name}</div>
-            <span class="badge-pill">${pillText}</span>
-          </div>
+        const card = document.createElement("div");
+        card.className = st ? `stu-card-wrap checked-${st}` : "stu-card-wrap";
+        card.innerHTML = `
+          ${st ? `<button type="button" class="reset-x-btn" title="출석 다시 하기">✕</button>` : ""}
+          <div style="font-size:12px; font-weight:600; color:var(--muted); padding-right:24px;">${escapeHtml(stu.num)}번</div>
+          <div style="font-size:16px; font-weight:800; margin-top:2px;">${escapeHtml(stu.name)}</div>
+          <span class="badge-pill">${escapeHtml(st || "미체크")}</span>
         `;
-      }).join("");
 
-      grid.querySelectorAll(".stu-card-wrap").forEach(card => {
         card.addEventListener("click", () => {
-          pendingStudent = {
-            targetDate,
-            grade: card.dataset.g,
-            classNo: card.dataset.c,
-            num: card.dataset.num,
-            name: card.dataset.name
-          };
-          document.getElementById("statusModalTitle").textContent = `${pendingStudent.num}번 ${pendingStudent.name}`;
-          document.getElementById("statusModalSub").textContent = `${targetDate} · ${pendingStudent.classNo}반 · 상태를 선택하세요`;
+          pendingStudent = { targetDate, grade: g, classNo: c, num: stu.num, name: stu.name };
+          document.getElementById("statusModalTitle").textContent = `${stu.num}번 ${stu.name}`;
+          document.getElementById("statusModalSub").textContent = `${targetDate} · ${c}반 · 상태를 선택하세요`;
           document.getElementById("statusModal").style.display = "flex";
         });
-      });
 
-      grid.querySelectorAll(".reset-x-btn").forEach(btn => {
-        btn.addEventListener("click", async (e) => {
-          e.stopPropagation();
-          const key = btn.dataset.resetKey;
-          const label = btn.dataset.stuLabel;
-          try {
-            await withTimeout(remove(ref(db, `attendance/${targetDate}/${key}`)));
-            showMiniToast(`${label} 기록 초기화 완료`, false);
-          } catch (err) {
-            showMiniToast("초기화 오류: " + err.message, true);
-          }
-        });
-      });
+        const xBtn = card.querySelector(".reset-x-btn");
+        if (xBtn) {
+          xBtn.addEventListener("click", async (e) => {
+            e.stopPropagation();
+            try {
+              await withTimeout(remove(ref(db, `attendance/${targetDate}/${key}`)));
+              showMiniToast(`${stu.num}번 ${stu.name} 기록 초기화 완료`, false);
+            } catch (err) {
+              showMiniToast("초기화 오류: " + err.message, true);
+            }
+          });
+        }
 
-      const checkedCount = countPresent + countLate + countAbsent + countEarly;
-      document.getElementById("myClassStats").textContent =
-        `${targetDate} · ${c}반 체크 ${checkedCount} / ${classStudents.length}명`;
+        frag.appendChild(card);
+      }
+
+      grid.innerHTML = "";
+      grid.appendChild(frag);
+
+      const checkedCount = counts.출석 + counts.지각 + counts.결석 + counts.조퇴;
+      document.getElementById("myClassStats").textContent = `${targetDate} · ${c}반 체크 ${checkedCount} / ${classStudents.length}명`;
       document.getElementById("myClassBreakdown").textContent =
-        `출석 ${countPresent} · 지각 ${countLate} · 결석 ${countAbsent} · 조퇴 ${countEarly}`;
+        `출석 ${counts.출석} · 지각 ${counts.지각} · 결석 ${counts.결석} · 조퇴 ${counts.조퇴}`;
     }
 
-    function subscribeDate(dateStr) {
-      if (unsubscribeDate) {
-        unsubscribeDate();
-        unsubscribeDate = null;
-      }
-      const dateRef = ref(db, `attendance/${dateStr}`);
-      unsubscribeDate = onValue(dateRef, (snap) => {
+    function subscribeDateAndNotices(dateStr) {
+      clearSubscriptions();
+      document.getElementById("selectedDateInput").value = dateStr;
+      document.getElementById("noticeDateLabel").textContent = `📢 ${dateStr} 활동 공지사항`;
+      document.getElementById("notice2DateLabel").textContent = `📌 ${dateStr} 2차 공지사항`;
+
+      unsubs.push(onValue(ref(db, `attendance/${dateStr}`), (snap) => {
         dateRecordsMap = snap.val() || {};
         renderCards();
       }, (err) => {
         showMiniToast("실시간 수신 오류: " + err.message, true);
-      });
-    }
+      }));
 
-    function subscribeNoticeAndAcks(dateStr) {
-      if (unsubscribeNotice) { unsubscribeNotice(); unsubscribeNotice = null; }
-      if (unsubscribeNotice2) { unsubscribeNotice2(); unsubscribeNotice2 = null; }
-      if (unsubscribeAck) { unsubscribeAck(); unsubscribeAck = null; }
-
-      document.getElementById("noticeDateLabel").textContent = `📢 ${dateStr} 활동 공지사항`;
-      document.getElementById("notice2DateLabel").textContent = `📌 ${dateStr} 2차 공지사항`;
-
-      unsubscribeNotice = onValue(ref(db, `notices/${dateStr}`), (snap) => {
+      unsubs.push(onValue(ref(db, `notices/${dateStr}`), (snap) => {
         const data = snap.val();
         const textarea = document.getElementById("noticeTextarea");
-        const tagSelect = document.getElementById("noticeTagSelect");
-        const statusEl = document.getElementById("noticeSavedStatus");
-        if (document.activeElement !== textarea) {
-          textarea.value = (data && data.message) ? data.message : "";
-        }
-        if (data && data.tag) {
-          tagSelect.value = data.tag;
-        }
-        if (data && data.message) {
-          statusEl.textContent = `게시 중 (${data.author || "교사"} · ${data.updatedAt || ""})`;
-        } else {
-          statusEl.textContent = "등록된 활동 공지 없음";
-        }
-      });
+        if (document.activeElement !== textarea) textarea.value = data?.message || "";
+        if (data?.tag) document.getElementById("noticeTagSelect").value = data.tag;
+        document.getElementById("noticeSavedStatus").textContent = data?.message
+          ? `게시 중 (${data.author || "교사"} · ${data.updatedAt || ""})`
+          : "등록된 활동 공지 없음";
+      }));
 
-      unsubscribeNotice2 = onValue(ref(db, `notices2/${dateStr}`), (snap) => {
+      unsubs.push(onValue(ref(db, `notices2/${dateStr}`), (snap) => {
         const data2 = snap.val();
         const textarea2 = document.getElementById("notice2Textarea");
-        const tag2Select = document.getElementById("notice2TagSelect");
-        const status2El = document.getElementById("notice2SavedStatus");
-        if (document.activeElement !== textarea2) {
-          textarea2.value = (data2 && data2.message) ? data2.message : "";
-        }
-        if (data2 && data2.tag) {
-          tag2Select.value = data2.tag;
-        }
-        if (data2 && data2.message) {
-          status2El.textContent = `게시 중 (${data2.updatedAt || ""})`;
-        } else {
-          status2El.textContent = "등록된 2차 공지 없음";
-        }
-      });
+        if (document.activeElement !== textarea2) textarea2.value = data2?.message || "";
+        if (data2?.tag) document.getElementById("notice2TagSelect").value = data2.tag;
+        document.getElementById("notice2SavedStatus").textContent = data2?.message
+          ? `게시 중 (${data2.updatedAt || ""})`
+          : "등록된 2차 공지 없음";
+      }));
 
-      unsubscribeAck = onValue(ref(db, `notice_acks/${dateStr}`), (snap) => {
-        const val = snap.val() || {};
-        const list = Object.values(val);
-        const summaryEl = document.getElementById("adminNoticeAckSummary");
-        if (list.length === 0) {
-          summaryEl.textContent = "학생 공지 확인 현황: 아직 확인 기록 없음";
-        } else {
-          const names = list.map(x => `${x.who} (${x.time})`).join(", ");
-          summaryEl.textContent = `학생 공지 확인 (${list.length}명): ${names}`;
-        }
-      });
+      unsubs.push(onValue(ref(db, `notice_acks/${dateStr}`), (snap) => {
+        const list = Object.values(snap.val() || {});
+        document.getElementById("adminNoticeAckSummary").textContent = list.length === 0
+          ? "학생 공지 확인 현황: 아직 확인 기록 없음"
+          : `학생 공지 확인 (${list.length}명): ${list.map((x) => `${x.who} (${x.time})`).join(", ")}`;
+      }));
     }
 
     function showDashboard() {
       const superMode = isSuperAdmin();
       document.getElementById("authBox").style.display = "none";
       document.getElementById("adminDashboard").style.display = "block";
-      const userInfo = sessionStorage.getItem("att_admin_user") || "인증됨";
-      document.getElementById("adminBadge").textContent = `접속자 · ${userInfo}`;
-
+      document.getElementById("adminBadge").textContent = `접속자 · ${sessionStorage.getItem("att_admin_user") || "인증됨"}`;
       document.getElementById("secondaryNoticeBox").style.display = superMode ? "block" : "none";
       document.getElementById("superRosterPanel").style.display = superMode ? "block" : "none";
 
       populateClassButtons();
-      const activeDate = getActiveDateStr();
-      subscribeDate(activeDate);
-      subscribeNoticeAndAcks(activeDate);
+      subscribeDateAndNotices(getActiveDateStr());
     }
 
-    document.getElementById("loginBtn").addEventListener("click", () => {
-      const clsInput = document.getElementById("loginClass").value.trim();
-      const nameInput = document.getElementById("loginName").value.replace(/\s+/g, "").trim();
-      const pinInput = document.getElementById("loginPin").value.trim();
-
+    function handleLogin(clsInput, nameInput, pinInput, onSuccess, onError) {
+      const cleanName = nameInput.replace(/\s+/g, "").trim();
+      const cleanPin = pinInput.trim();
       const superName = String(SUPER_ADMIN?.name || "admin").replace(/\s+/g, "").trim();
       const superPin = String(SUPER_ADMIN?.pin || "1111").trim();
 
-      if (nameInput === superName && pinInput === superPin) {
+      if (cleanName === superName && cleanPin === superPin) {
         sessionStorage.setItem("att_admin_auth", "true");
         sessionStorage.setItem("att_admin_role", "super");
         sessionStorage.setItem("att_admin_user", "관리자");
         sessionStorage.setItem("att_admin_class", "");
-        showDashboard();
-        return;
+        return onSuccess();
       }
 
-      if (pinInput !== String(ADMIN_PIN).trim()) {
-        return showLoginMsg("PIN 번호가 일치하지 않습니다.");
+      if (cleanPin !== String(ADMIN_PIN).trim()) {
+        return onError("PIN 번호가 일치하지 않습니다.");
       }
 
-      const matched = ADMIN_LIST.find(item => {
+      const matched = ADMIN_LIST.find((item) => {
         const rowCls = String(item.classRaw || "").trim();
         const rowName = String(item.name || "").replace(/\s+/g, "").trim();
         const normCls = /^\d{3}$/.test(rowCls) ? String(parseInt(rowCls.slice(1), 10)) : rowCls;
-        const classMatch = (clsInput === rowCls) || (clsInput === normCls);
-        return classMatch && nameInput === rowName;
+        return (clsInput === rowCls || clsInput === normCls) && cleanName === rowName;
       });
 
-      if (!matched) {
-        return showLoginMsg("교사 명단에서 반과 이름을 찾을 수 없습니다.");
-      }
+      if (!matched) return onError("교사 명단에서 반과 이름을 찾을 수 없습니다.");
 
       sessionStorage.setItem("att_admin_auth", "true");
       sessionStorage.setItem("att_admin_role", "teacher");
       sessionStorage.setItem("att_admin_user", `${matched.classRaw} ${matched.name}`);
       sessionStorage.setItem("att_admin_class", matched.classRaw);
-      showDashboard();
+      onSuccess();
+    }
+
+    document.getElementById("loginBtn").addEventListener("click", () => {
+      handleLogin(
+        document.getElementById("loginClass").value.trim(),
+        document.getElementById("loginName").value,
+        document.getElementById("loginPin").value,
+        showDashboard,
+        showLoginMsg
+      );
     });
 
     document.getElementById("logoutBtn").addEventListener("click", () => {
-      if (unsubscribeDate) unsubscribeDate();
-      if (unsubscribeNotice) unsubscribeNotice();
-      if (unsubscribeNotice2) unsubscribeNotice2();
-      if (unsubscribeAck) unsubscribeAck();
-      sessionStorage.removeItem("att_admin_auth");
-      sessionStorage.removeItem("att_admin_role");
-      sessionStorage.removeItem("att_admin_user");
-      sessionStorage.removeItem("att_admin_class");
+      clearSubscriptions();
+      ["att_admin_auth", "att_admin_role", "att_admin_user", "att_admin_class"].forEach((k) => sessionStorage.removeItem(k));
       document.getElementById("adminDashboard").style.display = "none";
       document.getElementById("authBox").style.display = "block";
       document.getElementById("loginPin").value = "";
       document.getElementById("loginMsgBox").style.display = "none";
     });
 
-    document.getElementById("selectedDateInput").addEventListener("change", () => {
-      if (!document.getElementById("selectedDateInput").value) {
-        document.getElementById("selectedDateInput").value = getTodayStr();
-      }
-      const d = getActiveDateStr();
-      subscribeDate(d);
-      subscribeNoticeAndAcks(d);
-    });
-
-    document.getElementById("todayBtn").addEventListener("click", () => {
-      const t = getTodayStr();
-      document.getElementById("selectedDateInput").value = t;
-      subscribeDate(t);
-      subscribeNoticeAndAcks(t);
-    });
+    document.getElementById("selectedDateInput").addEventListener("change", () => subscribeDateAndNotices(getActiveDateStr()));
+    document.getElementById("todayBtn").addEventListener("click", () => subscribeDateAndNotices(getTodayStr()));
 
     document.getElementById("togglePastNoticesBtn").addEventListener("click", async () => {
       const drawer = document.getElementById("pastNoticesDrawer");
@@ -973,139 +901,87 @@
       drawer.textContent = "날짜별 활동 공지 이력을 불러오는 중...";
 
       try {
-        const [snap1, snap2] = await withTimeout(Promise.all([
-          get(ref(db, "notices")),
-          get(ref(db, "notices2"))
-        ]));
+        const [snap1, snap2] = await withTimeout(Promise.all([get(ref(db, "notices")), get(ref(db, "notices2"))]));
         const all1 = snap1.val() || {};
         const all2 = snap2.val() || {};
-
-        const dateSet = new Set([
-          ...Object.keys(all1).filter(k => all1[k]?.message && String(all1[k].message).trim()),
-          ...Object.keys(all2).filter(k => all2[k]?.message && String(all2[k].message).trim())
-        ]);
-        const dates = Array.from(dateSet).sort((a, b) => b.localeCompare(a));
+        const hasMsg = (v) => v && v.message && String(v.message).trim();
+        const dates = Array.from(new Set([
+          ...Object.keys(all1).filter((k) => hasMsg(all1[k])),
+          ...Object.keys(all2).filter((k) => hasMsg(all2[k]))
+        ])).sort((a, b) => b.localeCompare(a));
 
         if (dates.length === 0) {
           drawer.textContent = "저장된 공지 이력이 없습니다.";
           return;
         }
 
-        drawer.innerHTML = dates.map(dateKey => {
+        drawer.innerHTML = dates.map((dateKey) => {
           const item1 = all1[dateKey];
           const item2 = all2[dateKey];
-          const line1 = (item1 && item1.message)
-            ? `<div style="margin-top:2px; white-space:pre-line;"><strong>[${item1.tag || "활동공지"}]</strong> ${String(item1.message).trim()}</div>`
+          const line1 = hasMsg(item1)
+            ? `<div style="margin-top:2px; white-space:pre-line;"><strong>[${escapeHtml(item1.tag || "활동공지")}]</strong> ${escapeHtml(String(item1.message).trim())}</div>`
             : "";
-          const line2 = (item2 && item2.message)
-            ? `<div style="margin-top:4px; color:#1e3a8a; white-space:pre-line;"><strong>[2차 · ${item2.tag || "2차공지"}]</strong> ${String(item2.message).trim()}</div>`
+          const line2 = hasMsg(item2)
+            ? `<div style="margin-top:4px; color:#1e3a8a; white-space:pre-line;"><strong>[2차 · ${escapeHtml(item2.tag || "2차공지")}]</strong> ${escapeHtml(String(item2.message).trim())}</div>`
             : "";
-
-          return `
-            <div class="past-notice-row">
-              <div>
-                <div style="font-weight:800; color:#92400e;">${dateKey}</div>
-                ${line1}
-                ${line2}
-              </div>
-              <button type="button" data-jump-date="${dateKey}">이 날짜 열기</button>
-            </div>
-          `;
+          return `<div class="past-notice-row"><div><div style="font-weight:800; color:#92400e;">${escapeHtml(dateKey)}</div>${line1}${line2}</div><button type="button" data-jump-date="${escapeHtml(dateKey)}">이 날짜 열기</button></div>`;
         }).join("");
 
-        drawer.querySelectorAll("button[data-jump-date]").forEach(btn => {
-          btn.addEventListener("click", () => {
-            const target = btn.dataset.jumpDate;
-            document.getElementById("selectedDateInput").value = target;
-            subscribeDate(target);
-            subscribeNoticeAndAcks(target);
-          });
+        drawer.querySelectorAll("button[data-jump-date]").forEach((btn) => {
+          btn.addEventListener("click", () => subscribeDateAndNotices(btn.dataset.jumpDate));
         });
       } catch (err) {
         drawer.textContent = "불러오기 오류: " + err.message;
       }
     });
 
-    document.querySelectorAll(".tpl-chip").forEach(chip => {
+    document.querySelectorAll(".tpl-chip").forEach((chip) => {
       chip.addEventListener("click", () => {
         document.getElementById("noticeTagSelect").value = chip.dataset.tag;
-        document.getElementById("noticeTextarea").value = chip.dataset.text;
-        document.getElementById("noticeTextarea").focus();
+        const ta = document.getElementById("noticeTextarea");
+        ta.value = chip.dataset.text;
+        ta.focus();
       });
     });
 
-    document.getElementById("saveNoticeBtn").addEventListener("click", async () => {
+    async function saveNoticePath(basePath, textareaId, selectId, labelText) {
       const targetDate = getActiveDateStr();
-      const msg = document.getElementById("noticeTextarea").value.trim();
-      const tag = document.getElementById("noticeTagSelect").value;
-      if (!msg) {
-        return showMiniToast("활동 공지 내용을 입력해 주세요.", true);
-      }
+      const msg = document.getElementById(textareaId).value.trim();
+      const tag = document.getElementById(selectId).value;
+      if (!msg) return showMiniToast(`${labelText} 내용을 입력해 주세요.`, true);
+
       const now = new Date();
-      const timeStr = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
-      const author = sessionStorage.getItem("att_admin_user") || "교사";
+      const payload = {
+        date: targetDate,
+        tag,
+        message: msg,
+        updatedAt: `${getTodayStr()} ${pad(now.getHours())}:${pad(now.getMinutes())}`
+      };
+      if (basePath === "notices") payload.author = sessionStorage.getItem("att_admin_user") || "교사";
 
       try {
-        await withTimeout(set(ref(db, `notices/${targetDate}`), {
-          date: targetDate,
-          tag,
-          message: msg,
-          author,
-          updatedAt: `${getTodayStr()} ${timeStr}`
-        }));
-        showMiniToast(`${targetDate} [${tag}] 활동 공지 저장 완료`, false);
+        await withTimeout(set(ref(db, `${basePath}/${targetDate}`), payload));
+        showMiniToast(`${targetDate} [${tag}] ${labelText} 저장 완료`, false);
       } catch (err) {
-        showMiniToast("공지 저장 오류: " + err.message, true);
+        showMiniToast(`${labelText} 저장 오류: ` + err.message, true);
       }
-    });
+    }
 
-    document.getElementById("deleteNoticeBtn").addEventListener("click", async () => {
+    async function deleteNoticePath(basePath, textareaId, labelText) {
       const targetDate = getActiveDateStr();
       try {
-        await withTimeout(remove(ref(db, `notices/${targetDate}`)));
-        document.getElementById("noticeTextarea").value = "";
-        showMiniToast(`${targetDate} 활동 공지 삭제 완료`, false);
+        await withTimeout(remove(ref(db, `${basePath}/${targetDate}`)));
+        document.getElementById(textareaId).value = "";
+        showMiniToast(`${targetDate} ${labelText} 삭제 완료`, false);
       } catch (err) {
-        showMiniToast("공지 삭제 오류: " + err.message, true);
+        showMiniToast(`${labelText} 삭제 오류: ` + err.message, true);
       }
-    });
+    }
 
-    // 2차 공지사항 저장·삭제 (전용 권한 사용자만 가능)
-    document.getElementById("saveNotice2Btn").addEventListener("click", async () => {
-      if (!isSuperAdmin()) return;
-      const targetDate = getActiveDateStr();
-      const msg = document.getElementById("notice2Textarea").value.trim();
-      const tag = document.getElementById("notice2TagSelect").value;
-      if (!msg) {
-        return showMiniToast("2차 공지 내용을 입력해 주세요.", true);
-      }
-      const now = new Date();
-      const timeStr = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
-
-      try {
-        await withTimeout(set(ref(db, `notices2/${targetDate}`), {
-          date: targetDate,
-          tag,
-          message: msg,
-          updatedAt: `${getTodayStr()} ${timeStr}`
-        }));
-        showMiniToast(`${targetDate} [${tag}] 2차 공지 저장 완료`, false);
-      } catch (err) {
-        showMiniToast("2차 공지 저장 오류: " + err.message, true);
-      }
-    });
-
-    document.getElementById("deleteNotice2Btn").addEventListener("click", async () => {
-      if (!isSuperAdmin()) return;
-      const targetDate = getActiveDateStr();
-      try {
-        await withTimeout(remove(ref(db, `notices2/${targetDate}`)));
-        document.getElementById("notice2Textarea").value = "";
-        showMiniToast(`${targetDate} 2차 공지 삭제 완료`, false);
-      } catch (err) {
-        showMiniToast("2차 공지 삭제 오류: " + err.message, true);
-      }
-    });
+    document.getElementById("saveNoticeBtn").addEventListener("click", () => saveNoticePath("notices", "noticeTextarea", "noticeTagSelect", "활동 공지"));
+    document.getElementById("deleteNoticeBtn").addEventListener("click", () => deleteNoticePath("notices", "noticeTextarea", "활동 공지"));
+    document.getElementById("saveNotice2Btn").addEventListener("click", () => { if (isSuperAdmin()) saveNoticePath("notices2", "notice2Textarea", "notice2TagSelect", "2차 공지"); });
+    document.getElementById("deleteNotice2Btn").addEventListener("click", () => { if (isSuperAdmin()) deleteNoticePath("notices2", "notice2Textarea", "2차 공지"); });
 
     document.getElementById("addRosterBtn").addEventListener("click", () => {
       if (!isSuperAdmin()) return;
@@ -1113,16 +989,12 @@
       const c = document.getElementById("newStuClass").value.trim();
       const n = document.getElementById("newStuNum").value.trim();
       const nm = document.getElementById("newStuName").value.trim();
-      if (!g || !c || !n || !nm) {
-        return showMiniToast("학년, 반, 번호, 이름을 모두 입력해 주세요.", true);
-      }
+      if (!g || !c || !n || !nm) return showMiniToast("학년, 반, 번호, 이름을 모두 입력해 주세요.", true);
 
       const item = { grade: g, classNo: c, num: n, name: nm };
       dynamicRoster.push(item);
-      const line = JSON.stringify(item) + ",";
-      addedSnippets.push(line);
+      addedSnippets.push(JSON.stringify(item) + ",");
       document.getElementById("rosterSnippetBox").value = addedSnippets.join("\n");
-
       document.getElementById("newStuNum").value = "";
       document.getElementById("newStuName").value = "";
 
@@ -1148,7 +1020,7 @@
       document.getElementById("statusModal").style.display = "none";
     });
 
-    document.querySelectorAll(".status-choice-btn").forEach(btn => {
+    document.querySelectorAll(".status-choice-btn").forEach((btn) => {
       btn.addEventListener("click", async () => {
         if (!pendingStudent) return;
         const status = btn.dataset.status;
@@ -1168,7 +1040,7 @@
             classNo: String(target.classNo),
             num: String(target.num),
             name: String(target.name),
-            status: status,
+            status,
             updatedAt: `${getTodayStr()} ${timeStr}`
           }));
           showMiniToast(`${target.num}번 ${target.name} → ${status} 반영됨`, false);

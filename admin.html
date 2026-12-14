@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>내 반 학생 출석 관리</title>
+  <title>교사모드 · 학생 출석 관리</title>
   <style>
     :root {
       --bg: #f3f5f8;
@@ -13,6 +13,8 @@
       --line: #e2e8f0;
       --primary: #2563eb;
       --dark: #0f172a;
+      --warn-bg: #fffbeb;
+      --warn-bd: #fcd34d;
     }
 
     * { box-sizing: border-box; }
@@ -80,6 +82,17 @@
       border-radius: 999px;
     }
 
+    .super-pill {
+      display: none;
+      font-size: 12px;
+      font-weight: 800;
+      color: #1d4ed8;
+      background: #eff6ff;
+      border: 1px solid #93c5fd;
+      padding: 5px 10px;
+      border-radius: 999px;
+    }
+
     .mini-toast {
       display: none;
       margin-bottom: 14px;
@@ -98,12 +111,54 @@
       border-color: #fecaca;
     }
 
-    .myclass-panel {
+    .panel-card {
       background: var(--card);
       border: 1px solid var(--line);
       padding: 20px;
       border-radius: 20px;
       box-shadow: 0 8px 24px rgba(15, 23, 42, 0.05);
+      margin-bottom: 14px;
+    }
+
+    .notice-box {
+      background: var(--warn-bg);
+      border: 1.5px solid var(--warn-bd);
+      border-radius: 16px;
+      padding: 16px;
+      margin-top: 12px;
+    }
+
+    .notice-box-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: #92400e;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    textarea.notice-input {
+      width: 100%;
+      min-height: 74px;
+      padding: 10px 12px;
+      font-size: 14px;
+      font-family: inherit;
+      border: 1.5px solid #f59e0b;
+      border-radius: 12px;
+      background: #fff;
+      color: var(--text);
+      resize: vertical;
+    }
+
+    .notice-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+      align-items: center;
     }
 
     .toolbar {
@@ -176,6 +231,13 @@
       font-weight: 700;
     }
 
+    button.danger {
+      background: #fef2f2;
+      color: #b91c1c;
+      border-color: #fecaca;
+      font-weight: 700;
+    }
+
     .student-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(144px, 1fr));
@@ -238,6 +300,34 @@
     .checked-결석 .badge-pill { background: #fee2e2; color: #b91c1c; }
     .checked-조퇴 .badge-pill { background: #e2e8f0; color: #334155; }
 
+    .super-roster-panel {
+      display: none;
+    }
+
+    .inline-form {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+
+    .inline-form input {
+      width: 110px;
+      cursor: text;
+    }
+
+    .export-box {
+      width: 100%;
+      min-height: 82px;
+      margin-top: 10px;
+      padding: 10px 12px;
+      font-size: 12px;
+      font-family: monospace;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: #f8fafc;
+    }
+
     .modal-backdrop {
       display: none;
       position: fixed;
@@ -284,20 +374,20 @@
 </head>
 <body>
   <div class="auth-box" id="authBox">
-    <h2>관리자 모드 로그인</h2>
+    <h2>교사모드 로그인</h2>
     <div class="field">
-      <label>반 (예: 309)</label>
-      <input type="text" id="loginClass" placeholder="반 입력">
+      <label>반 (총제어권자는 비워두거나 admin 입력)</label>
+      <input type="text" id="loginClass" placeholder="예: 309 또는 9">
     </div>
     <div class="field">
       <label>이름</label>
-      <input type="text" id="loginName" placeholder="이름 입력">
+      <input type="text" id="loginName" placeholder="이름 또는 admin 입력">
     </div>
     <div class="field">
       <label>PIN 번호</label>
       <input type="password" id="loginPin" placeholder="PIN 번호 입력">
     </div>
-    <button type="button" class="primary" id="loginBtn" style="width:100%; padding:12px;">관리자 입장</button>
+    <button type="button" class="primary" id="loginBtn" style="width:100%; padding:12px;">교사모드 입장</button>
     <div class="login-msg" id="loginMsgBox"></div>
     <div style="margin-top:14px; text-align:center;">
       <a href="./index.html" style="font-size:13px; color:var(--muted); text-decoration:none;">← 학생 출석 화면으로 돌아가기</a>
@@ -307,10 +397,11 @@
   <div id="adminDashboard" style="display:none;">
     <div class="header">
       <div>
-        <h2 style="margin:0; font-size:20px; font-weight:800;">내 반 학생 출석 관리</h2>
+        <h2 style="margin:0; font-size:20px; font-weight:800;">교사모드 · 학생 출석 관리</h2>
         <span id="adminBadge" style="font-size:12px; color:var(--muted);"></span>
       </div>
       <div class="header-actions">
+        <span class="super-pill" id="superBadge">★ 총제어권자</span>
         <span class="live-pill">● 실시간 동기화</span>
         <a href="./index.html" style="font-size:13px; font-weight:700; color:var(--primary); text-decoration:none; padding:6px 8px;">학생 화면</a>
         <button type="button" id="logoutBtn">잠그기</button>
@@ -319,7 +410,7 @@
 
     <div class="mini-toast" id="miniToast"></div>
 
-    <div class="myclass-panel">
+    <div class="panel-card">
       <div class="toolbar">
         <div class="class-btn-row" id="myClassBtnRow"></div>
         <div class="stats-box">
@@ -329,16 +420,44 @@
       </div>
 
       <div class="date-bar">
-        <label for="selectedDateInput" style="font-size:13px; font-weight:700; color:var(--muted);">조회 날짜</label>
+        <label for="selectedDateInput" style="font-size:13px; font-weight:700; color:var(--muted);">조회 및 공지 날짜</label>
         <input type="date" id="selectedDateInput">
         <button type="button" id="todayBtn">오늘</button>
         <span id="dateModeHint" style="font-size:12px; color:var(--muted);"></span>
       </div>
 
-      <div style="font-size:12px; color:var(--muted); margin-top:4px;">
+      <div class="notice-box">
+        <div class="notice-box-title">
+          <span id="noticeDateLabel">📢 선택한 날짜 공지사항</span>
+          <span id="noticeSavedStatus" style="font-size:12px; font-weight:700;"></span>
+        </div>
+        <textarea class="notice-input" id="noticeTextarea" placeholder="예) 오늘 16:30 정문 앞 탑승 / 실험복 착용 필수 / 실내화 지참 등 날짜별 공지사항을 입력하세요."></textarea>
+        <div class="notice-actions">
+          <button type="button" class="primary" id="saveNoticeBtn">공지 저장</button>
+          <button type="button" class="danger" id="deleteNoticeBtn">공지 삭제</button>
+        </div>
+      </div>
+
+      <div style="font-size:12px; color:var(--muted); margin-top:14px;">
         카드를 누르면 <strong>출석 / 지각 / 결석 / 조퇴</strong>를 선택할 수 있고, 빨간 <strong>✕</strong>를 누르면 선택한 날짜의 기록이 삭제되어 다시 출석할 수 있습니다.
       </div>
       <div class="student-grid" id="myClassStudentGrid"></div>
+    </div>
+
+    <div class="panel-card super-roster-panel" id="superRosterPanel">
+      <h3 style="margin:0 0 6px 0; font-size:16px; font-weight:800;">총제어권자 · 학생 명단 추가 및 코드 복사</h3>
+      <div style="font-size:12px; color:var(--muted);">
+        여기에 학생을 추가한 뒤 <strong>firebase-config.js용 줄 복사</strong>를 눌러 <code>ROSTER_STUDENTS</code>에 붙여넣으면 영구 반영됩니다.
+      </div>
+      <div class="inline-form">
+        <input type="text" id="newStuGrade" placeholder="학년 (예: 3)">
+        <input type="text" id="newStuClass" placeholder="반 (예: 9)">
+        <input type="text" id="newStuNum" placeholder="번호 (예: 30)">
+        <input type="text" id="newStuName" placeholder="이름" style="width:140px;">
+        <button type="button" class="primary" id="addRosterBtn">명단에 추가</button>
+        <button type="button" id="copyRosterSnippetBtn">추가분 코드 복사</button>
+      </div>
+      <textarea class="export-box" id="rosterSnippetBox" readonly placeholder="추가한 학생 항목이 여기에 한 줄씩 생성됩니다."></textarea>
     </div>
   </div>
 
@@ -359,13 +478,17 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import { getDatabase, ref, set, remove, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
-    import { FIREBASE_CONFIG, ADMIN_PIN, ROSTER_STUDENTS, ADMIN_LIST } from "./firebase-config.js";
+    import { FIREBASE_CONFIG, ADMIN_PIN, SUPER_ADMIN, ROSTER_STUDENTS, ADMIN_LIST } from "./firebase-config.js";
 
     const app = initializeApp(FIREBASE_CONFIG);
     const db = getDatabase(app);
 
+    const dynamicRoster = [...ROSTER_STUDENTS];
+    const addedSnippets = [];
+
     let dateRecordsMap = {};
     let unsubscribeDate = null;
+    let unsubscribeNotice = null;
     let pendingStudent = null;
     let selectedClassKey = "";
     let toastTimeout = null;
@@ -381,6 +504,10 @@
 
     function getActiveDateStr() {
       return document.getElementById("selectedDateInput").value || getTodayStr();
+    }
+
+    function isSuperAdmin() {
+      return sessionStorage.getItem("att_admin_role") === "super";
     }
 
     document.getElementById("selectedDateInput").value = getTodayStr();
@@ -408,7 +535,7 @@
       const row = document.getElementById("myClassBtnRow");
       const pairMap = new Map();
 
-      ROSTER_STUDENTS.forEach(s => {
+      dynamicRoster.forEach(s => {
         const g = String(s.grade).trim();
         const c = String(s.classNo).trim();
         const key = `${g}|${c}`;
@@ -432,7 +559,9 @@
         if (matched) defaultKey = `${matched.grade}|${matched.classNo}`;
       }
 
-      if (!selectedClassKey) selectedClassKey = defaultKey;
+      if (!selectedClassKey || !pairMap.has(selectedClassKey)) {
+        selectedClassKey = defaultKey;
+      }
 
       row.innerHTML = items.map(it => {
         const key = `${it.grade}|${it.classNo}`;
@@ -457,7 +586,7 @@
       }
 
       const [g, c] = selectedClassKey.split("|");
-      const classStudents = ROSTER_STUDENTS
+      const classStudents = dynamicRoster
         .filter(s => String(s.grade).trim() === g && String(s.classNo).trim() === c)
         .sort((a, b) => Number(a.num) - Number(b.num));
 
@@ -547,19 +676,58 @@
       });
     }
 
+    function subscribeNotice(dateStr) {
+      if (unsubscribeNotice) {
+        unsubscribeNotice();
+        unsubscribeNotice = null;
+      }
+      document.getElementById("noticeDateLabel").textContent = `📢 ${dateStr} 공지사항`;
+      const noticeRef = ref(db, `notices/${dateStr}`);
+      unsubscribeNotice = onValue(noticeRef, (snap) => {
+        const data = snap.val();
+        const textarea = document.getElementById("noticeTextarea");
+        const statusEl = document.getElementById("noticeSavedStatus");
+        if (document.activeElement !== textarea) {
+          textarea.value = (data && data.message) ? data.message : "";
+        }
+        if (data && data.message) {
+          statusEl.textContent = `등록됨 (${data.author || "교사"} · ${data.updatedAt || ""})`;
+        } else {
+          statusEl.textContent = "등록된 공지 없음";
+        }
+      });
+    }
+
     function showDashboard() {
       document.getElementById("authBox").style.display = "none";
       document.getElementById("adminDashboard").style.display = "block";
       const userInfo = sessionStorage.getItem("att_admin_user") || "인증됨";
       document.getElementById("adminBadge").textContent = `접속자 · ${userInfo}`;
+      document.getElementById("superBadge").style.display = isSuperAdmin() ? "inline-block" : "none";
+      document.getElementById("superRosterPanel").style.display = isSuperAdmin() ? "block" : "none";
+
       populateClassButtons();
-      subscribeDate(getActiveDateStr());
+      const activeDate = getActiveDateStr();
+      subscribeDate(activeDate);
+      subscribeNotice(activeDate);
     }
 
     document.getElementById("loginBtn").addEventListener("click", () => {
       const clsInput = document.getElementById("loginClass").value.trim();
       const nameInput = document.getElementById("loginName").value.replace(/\s+/g, "").trim();
       const pinInput = document.getElementById("loginPin").value.trim();
+
+      const superName = String(SUPER_ADMIN?.name || "admin").replace(/\s+/g, "").trim();
+      const superPin = String(SUPER_ADMIN?.pin || "1111").trim();
+
+      if (nameInput === superName && pinInput === superPin) {
+        sessionStorage.setItem("att_admin_auth", "true");
+        sessionStorage.setItem("att_admin_role", "super");
+        sessionStorage.setItem("att_admin_user", `${SUPER_ADMIN?.label || "총제어권자"} (${SUPER_ADMIN?.name || "admin"})`);
+        sessionStorage.setItem("att_admin_class", "");
+        showDashboard();
+        return;
+      }
 
       if (pinInput !== String(ADMIN_PIN).trim()) {
         return showLoginMsg("PIN 번호가 일치하지 않습니다.");
@@ -574,10 +742,11 @@
       });
 
       if (!matched) {
-        return showLoginMsg("관리자 명단에서 반과 이름을 찾을 수 없습니다.");
+        return showLoginMsg("교사 명단에서 반과 이름을 찾을 수 없습니다.");
       }
 
       sessionStorage.setItem("att_admin_auth", "true");
+      sessionStorage.setItem("att_admin_role", "teacher");
       sessionStorage.setItem("att_admin_user", `${matched.classRaw} ${matched.name}`);
       sessionStorage.setItem("att_admin_class", matched.classRaw);
       showDashboard();
@@ -585,7 +754,9 @@
 
     document.getElementById("logoutBtn").addEventListener("click", () => {
       if (unsubscribeDate) unsubscribeDate();
+      if (unsubscribeNotice) unsubscribeNotice();
       sessionStorage.removeItem("att_admin_auth");
+      sessionStorage.removeItem("att_admin_role");
       sessionStorage.removeItem("att_admin_user");
       sessionStorage.removeItem("att_admin_class");
       document.getElementById("adminDashboard").style.display = "none";
@@ -598,12 +769,86 @@
       if (!document.getElementById("selectedDateInput").value) {
         document.getElementById("selectedDateInput").value = getTodayStr();
       }
-      subscribeDate(getActiveDateStr());
+      const d = getActiveDateStr();
+      subscribeDate(d);
+      subscribeNotice(d);
     });
 
     document.getElementById("todayBtn").addEventListener("click", () => {
-      document.getElementById("selectedDateInput").value = getTodayStr();
-      subscribeDate(getActiveDateStr());
+      const t = getTodayStr();
+      document.getElementById("selectedDateInput").value = t;
+      subscribeDate(t);
+      subscribeNotice(t);
+    });
+
+    document.getElementById("saveNoticeBtn").addEventListener("click", async () => {
+      const targetDate = getActiveDateStr();
+      const msg = document.getElementById("noticeTextarea").value.trim();
+      if (!msg) {
+        return showMiniToast("공지 내용을 입력해 주세요.", true);
+      }
+      const now = new Date();
+      const timeStr = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
+      const author = sessionStorage.getItem("att_admin_user") || "교사";
+
+      try {
+        await set(ref(db, `notices/${targetDate}`), {
+          date: targetDate,
+          message: msg,
+          author,
+          updatedAt: `${getTodayStr()} ${timeStr}`
+        });
+        showMiniToast(`${targetDate} 공지사항 저장 완료`, false);
+      } catch (err) {
+        showMiniToast("공지 저장 오류: " + err.message, true);
+      }
+    });
+
+    document.getElementById("deleteNoticeBtn").addEventListener("click", async () => {
+      const targetDate = getActiveDateStr();
+      try {
+        await remove(ref(db, `notices/${targetDate}`));
+        document.getElementById("noticeTextarea").value = "";
+        showMiniToast(`${targetDate} 공지사항 삭제 완료`, false);
+      } catch (err) {
+        showMiniToast("공지 삭제 오류: " + err.message, true);
+      }
+    });
+
+    document.getElementById("addRosterBtn").addEventListener("click", () => {
+      if (!isSuperAdmin()) return;
+      const g = document.getElementById("newStuGrade").value.trim();
+      const c = document.getElementById("newStuClass").value.trim();
+      const n = document.getElementById("newStuNum").value.trim();
+      const nm = document.getElementById("newStuName").value.trim();
+      if (!g || !c || !n || !nm) {
+        return showMiniToast("학년, 반, 번호, 이름을 모두 입력해 주세요.", true);
+      }
+
+      const item = { grade: g, classNo: c, num: n, name: nm };
+      dynamicRoster.push(item);
+      const line = JSON.stringify(item) + ",";
+      addedSnippets.push(line);
+      document.getElementById("rosterSnippetBox").value = addedSnippets.join("\n");
+
+      document.getElementById("newStuNum").value = "";
+      document.getElementById("newStuName").value = "";
+
+      selectedClassKey = `${g}|${c}`;
+      populateClassButtons();
+      renderCards();
+      showMiniToast(`${g}학년 ${c}반 ${n}번 ${nm} 임시 명단 반영됨`, false);
+    });
+
+    document.getElementById("copyRosterSnippetBtn").addEventListener("click", async () => {
+      const txt = document.getElementById("rosterSnippetBox").value.trim();
+      if (!txt) return showMiniToast("복사할 추가 항목이 없습니다.", true);
+      try {
+        await navigator.clipboard.writeText(txt);
+        showMiniToast("추가분 코드를 클립보드에 복사했습니다.", false);
+      } catch {
+        showMiniToast("텍스트 상자에서 직접 복사해 주세요.", false);
+      }
     });
 
     document.getElementById("closeStatusModalBtn").addEventListener("click", () => {

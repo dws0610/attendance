@@ -49,6 +49,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 8px;
       margin-bottom: 14px;
     }
 
@@ -58,6 +59,25 @@
       font-weight: 800;
       letter-spacing: -0.02em;
     }
+
+    .top-actions {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .history-btn {
+      font-size: 12px;
+      font-weight: 800;
+      color: #92400e;
+      background: #fffbeb;
+      border: 1.5px solid #f59e0b;
+      padding: 7px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .history-btn:hover { background: #fef3c7; }
 
     .admin-btn {
       font-size: 13px;
@@ -307,7 +327,7 @@
       display: none;
       position: fixed;
       inset: 0;
-      background: rgba(15, 23, 42, 0.55);
+      background: rgba(15, 23, 42, 0.58);
       backdrop-filter: blur(2px);
       align-items: center;
       justify-content: center;
@@ -318,25 +338,66 @@
     .modal-card {
       background: #fff;
       width: 100%;
-      max-width: 360px;
+      max-width: 390px;
       border-radius: 18px;
       padding: 22px;
-      box-shadow: 0 20px 35px rgba(0, 0, 0, 0.2);
+      box-shadow: 0 20px 35px rgba(0, 0, 0, 0.24);
+      max-height: 82vh;
+      overflow-y: auto;
     }
 
-    .modal-card h3 { margin: 0 0 14px 0; font-size: 18px; font-weight: 800; }
+    .modal-card h3 { margin: 0 0 12px 0; font-size: 18px; font-weight: 800; }
     .modal-field { margin-bottom: 12px; }
     .modal-field label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 5px; }
     .modal-field input { width: 100%; padding: 10px 12px; font-size: 15px; border: 1.5px solid var(--line); border-radius: 10px; }
     .modal-actions { display: flex; gap: 8px; margin-top: 16px; }
     .modal-actions button { flex: 1; padding: 11px; font-size: 14px; font-weight: 700; border-radius: 10px; cursor: pointer; }
+
+    .popup-notice-box {
+      background: #fffbeb;
+      border: 1.5px solid #f59e0b;
+      border-radius: 14px;
+      padding: 15px;
+      font-size: 15px;
+      font-weight: 700;
+      color: #451a03;
+      white-space: pre-line;
+      line-height: 1.55;
+    }
+
+    .history-item {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 10px;
+      background: #f8fafc;
+    }
+
+    .history-item-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 800;
+      color: #92400e;
+      margin-bottom: 5px;
+    }
+
+    .history-item-body {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+      white-space: pre-line;
+    }
   </style>
 </head>
 <body>
   <div class="app-shell">
     <div class="top-bar">
       <h2 class="brand-title">출석체크</h2>
-      <button type="button" class="admin-btn" id="openAdminBtn">교사모드</button>
+      <div class="top-actions">
+        <button type="button" class="history-btn" id="openHistoryBtn">이전 공지</button>
+        <button type="button" class="admin-btn" id="openAdminBtn">교사모드</button>
+      </div>
     </div>
 
     <div class="now-banner">
@@ -352,7 +413,10 @@
       <div class="notice-body" id="todayNoticeText"></div>
       <div class="notice-footer">
         <span id="todayNoticeAckInfo">공지 확인 0명</span>
-        <button type="button" class="ack-btn" id="ackNoticeBtn">확인했어요</button>
+        <div style="display:flex; gap:6px;">
+          <button type="button" class="ack-btn" id="reopenPopupBtn">팝업 보기</button>
+          <button type="button" class="ack-btn" id="ackNoticeBtn">확인했어요</button>
+        </div>
       </div>
     </div>
 
@@ -380,6 +444,33 @@
     <button class="submit-btn" id="submitBtn" disabled>출석하기</button>
   </div>
 
+  <!-- 오늘 공지사항 자동 팝업 모달 -->
+  <div class="modal-backdrop" id="noticePopupModal">
+    <div class="modal-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <span class="notice-tag" id="popupNoticeTag">📢 오늘의 공지</span>
+        <span id="popupNoticeMeta" style="font-size:12px; font-weight:700; color:var(--muted);"></span>
+      </div>
+      <div class="popup-notice-box" id="popupNoticeBody"></div>
+      <div class="modal-actions">
+        <button type="button" style="background:#f1f5f9; color:#334155; border:none;" id="closeNoticePopupBtn">닫기</button>
+        <button type="button" style="background:#2563eb; color:#fff; border:none;" id="popupAckBtn">확인했어요</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 이전 공지사항 목록 모달 -->
+  <div class="modal-backdrop" id="historyModal">
+    <div class="modal-card">
+      <h3>이전 공지사항 목록</h3>
+      <div id="historyListContainer" style="font-size:13px; color:var(--muted);">불러오는 중...</div>
+      <div class="modal-actions">
+        <button type="button" style="background:#0f172a; color:#fff; border:none;" id="closeHistoryBtn">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 교사모드 인증 모달 -->
   <div class="modal-backdrop" id="adminModal">
     <div class="modal-card">
       <h3>교사모드 인증</h3>
@@ -404,7 +495,7 @@
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getDatabase, ref, set, push, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+    import { getDatabase, ref, set, push, get, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
     import { FIREBASE_CONFIG, ADMIN_PIN, SUPER_ADMIN, ROSTER_STUDENTS, ADMIN_LIST } from "./firebase-config.js";
 
     const app = initializeApp(FIREBASE_CONFIG);
@@ -418,6 +509,7 @@
     let unsubscribeNotice = null;
     let unsubscribeAck = null;
     let ackedByCurrentStudent = false;
+    let lastShownPopupSignature = "";
 
     function pad(n) {
       return String(n).padStart(2, "0");
@@ -438,15 +530,34 @@
       box.style.display = "block";
     }
 
+    function withTimeout(promise, ms = 8000) {
+      return Promise.race([
+        promise,
+        new Promise((_, reject) =>
+          setTimeout(() => reject(new Error("Firebase 응답 시간 초과 (Realtime Database 생성 및 규칙 게시 여부를 확인해 주세요)")), ms)
+        )
+      ]);
+    }
+
     function refreshAckButtonState() {
       const btn = document.getElementById("ackNoticeBtn");
+      const popBtn = document.getElementById("popupAckBtn");
       if (ackedByCurrentStudent) {
         btn.textContent = "확인 완료 ✓";
         btn.className = "ack-btn done";
+        popBtn.textContent = "확인 완료 ✓";
       } else {
         btn.textContent = "확인했어요";
         btn.className = "ack-btn";
+        popBtn.textContent = "확인했어요";
       }
+    }
+
+    function openNoticePopup(data, dateStr) {
+      document.getElementById("popupNoticeTag").textContent = `📢 ${data.tag || "오늘의 공지"}`;
+      document.getElementById("popupNoticeMeta").textContent = data.author ? `${data.author} · ${dateStr}` : dateStr;
+      document.getElementById("popupNoticeBody").textContent = String(data.message).trim();
+      document.getElementById("noticePopupModal").style.display = "flex";
     }
 
     function subscribeTodayNotice(dateStr) {
@@ -465,13 +576,23 @@
         const metaEl = document.getElementById("todayNoticeMeta");
 
         if (data && data.message && String(data.message).trim()) {
+          const msg = String(data.message).trim();
           tagEl.textContent = data.tag || "공지";
-          textEl.textContent = String(data.message).trim();
+          textEl.textContent = msg;
           metaEl.textContent = data.author ? `${data.author} · ${dateStr}` : dateStr;
           card.style.display = "block";
+
+          const sig = `${dateStr}|${data.updatedAt || ""}|${msg}`;
+          if (lastShownPopupSignature !== sig) {
+            lastShownPopupSignature = sig;
+            openNoticePopup(data, dateStr);
+          }
         } else {
           card.style.display = "none";
+          document.getElementById("noticePopupModal").style.display = "none";
         }
+      }, (err) => {
+        showToast("공지 불러오기 오류: " + err.message, true);
       });
 
       unsubscribeAck = onValue(ref(db, `notice_acks/${dateStr}`), (snap) => {
@@ -486,6 +607,31 @@
           infoEl.textContent = `공지 확인 ${count}명 (${recentNames})`;
         }
       });
+    }
+
+    async function sendNoticeAck() {
+      document.getElementById("noticePopupModal").style.display = "none";
+      if (ackedByCurrentStudent) return;
+
+      const now = new Date();
+      const dateStr = getDateStr(now);
+      const timeStr = getTimeStr(now);
+      const who = selectedStudent
+        ? `${selectedGrade}-${selectedClass} ${selectedStudent.num}번 ${selectedStudent.name}`
+        : (selectedClass ? `${selectedGrade}-${selectedClass}반 학생` : "학생");
+
+      try {
+        await withTimeout(push(ref(db, `notice_acks/${dateStr}`), {
+          who,
+          time: timeStr,
+          updatedAt: `${dateStr} ${timeStr}`
+        }));
+        ackedByCurrentStudent = true;
+        refreshAckButtonState();
+        showToast(`공지 확인이 교사모드에 실시간 전달되었습니다. (${who})`, false);
+      } catch (err) {
+        showToast("공지 확인 전송 오류: " + err.message, true);
+      }
     }
 
     function startLiveClock() {
@@ -622,27 +768,55 @@
       if (grades.length > 0) gradeGrid.firstChild.click();
     }
 
-    document.getElementById("ackNoticeBtn").addEventListener("click", async () => {
-      if (ackedByCurrentStudent) return;
-      const now = new Date();
-      const dateStr = getDateStr(now);
-      const timeStr = getTimeStr(now);
-      const who = selectedStudent
-        ? `${selectedGrade}-${selectedClass} ${selectedStudent.num}번 ${selectedStudent.name}`
-        : (selectedClass ? `${selectedGrade}-${selectedClass}반 학생` : "학생");
+    document.getElementById("ackNoticeBtn").addEventListener("click", sendNoticeAck);
+    document.getElementById("popupAckBtn").addEventListener("click", sendNoticeAck);
+    document.getElementById("closeNoticePopupBtn").addEventListener("click", () => {
+      document.getElementById("noticePopupModal").style.display = "none";
+    });
+    document.getElementById("reopenPopupBtn").addEventListener("click", () => {
+      const msg = document.getElementById("todayNoticeText").textContent;
+      if (!msg) return;
+      openNoticePopup({
+        tag: document.getElementById("todayNoticeTag").textContent,
+        message: msg,
+        author: ""
+      }, currentNoticeDate || getDateStr());
+    });
+
+    document.getElementById("openHistoryBtn").addEventListener("click", async () => {
+      const modal = document.getElementById("historyModal");
+      const box = document.getElementById("historyListContainer");
+      box.textContent = "이전 공지사항을 불러오는 중...";
+      modal.style.display = "flex";
 
       try {
-        await push(ref(db, `notice_acks/${dateStr}`), {
-          who,
-          time: timeStr,
-          updatedAt: `${dateStr} ${timeStr}`
-        });
-        ackedByCurrentStudent = true;
-        refreshAckButtonState();
-        showToast(`공지 확인이 교사모드에 실시간 전달되었습니다. (${who})`, false);
+        const snap = await withTimeout(get(ref(db, "notices")));
+        const all = snap.val() || {};
+        const entries = Object.entries(all)
+          .filter(([, v]) => v && v.message && String(v.message).trim())
+          .sort((a, b) => b[0].localeCompare(a[0]));
+
+        if (entries.length === 0) {
+          box.textContent = "등록된 공지사항 이력이 없습니다.";
+          return;
+        }
+
+        box.innerHTML = entries.map(([dateKey, item]) => `
+          <div class="history-item">
+            <div class="history-item-head">
+              <span>[${item.tag || "공지"}] ${dateKey}</span>
+              <span>${item.author || ""}</span>
+            </div>
+            <div class="history-item-body">${String(item.message).trim()}</div>
+          </div>
+        `).join("");
       } catch (err) {
-        showToast("공지 확인 전송 오류: " + err.message, true);
+        box.textContent = "공지 목록 불러오기 오류: " + err.message;
       }
+    });
+
+    document.getElementById("closeHistoryBtn").addEventListener("click", () => {
+      document.getElementById("historyModal").style.display = "none";
     });
 
     document.getElementById("submitBtn").addEventListener("click", async () => {
@@ -660,7 +834,7 @@
       const safeKey = `${selectedGrade}_${selectedClass}_${target.num}_${target.name}`.replace(/[.#$/\[\]]/g, "_");
 
       try {
-        await set(ref(db, `attendance/${dateStr}/${safeKey}`), {
+        await withTimeout(set(ref(db, `attendance/${dateStr}/${safeKey}`), {
           date: dateStr,
           time: timeStr,
           grade: String(selectedGrade),
@@ -669,7 +843,7 @@
           name: String(target.name),
           status: "출석",
           updatedAt: `${dateStr} ${timeStr}`
-        });
+        }));
 
         selectedStudent = null;
         highlightButtons("studentGrid", null);

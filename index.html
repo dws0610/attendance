@@ -802,4 +802,208 @@
 
         document.getElementById("page2DoneBanner").textContent = `✓ ${fullLabel} 출석 완료 (${timeStr})`;
         if (todayNoticeData) {
-          document.get
+          document.getElementById("page2NoticeTag").textContent = `📢 ${todayNoticeData.tag || "오늘의 활동 공지"}`;
+          document.getElementById("page2NoticeMeta").textContent = dateStr;
+          document.getElementById("page2NoticeBody").textContent = String(todayNoticeData.message).trim();
+        } else {
+          document.getElementById("page2NoticeTag").textContent = "📢 오늘의 활동 공지";
+          document.getElementById("page2NoticeMeta").textContent = dateStr;
+          document.getElementById("page2NoticeBody").textContent = "오늘 등록된 별도 활동 공지사항이 없습니다.";
+        }
+
+        const secWrap = document.getElementById("page2SecondaryWrap");
+        if (todayNotice2Data) {
+          document.getElementById("page2Notice2Tag").textContent = `📌 ${todayNotice2Data.tag || "2차 공지"}`;
+          document.getElementById("page2Notice2Meta").textContent = dateStr;
+          document.getElementById("page2Notice2Body").textContent = String(todayNotice2Data.message).trim();
+          secWrap.style.display = "block";
+        } else {
+          secWrap.style.display = "none";
+        }
+
+        document.getElementById("flowPage1").style.display = "none";
+        document.getElementById("flowPage2").style.display = "block";
+      } catch (err) {
+        showToast("출석 저장 오류: " + err.message, true);
+        btn.disabled = false;
+        btn.textContent = "예, 맞습니다";
+      } finally {
+        isSubmitting = false;
+      }
+    });
+
+    document.getElementById("finishFlowBtn").addEventListener("click", async () => {
+      const target = activeFlowStudent;
+      activeFlowStudent = null;
+      document.getElementById("studentFlowModal").style.display = "none";
+
+      if (target && (todayNoticeData || todayNotice2Data)) {
+        const now = new Date();
+        const dateStr = getDateStr(now);
+        const timeStr = getTimeStr(now);
+        const who = formatStudentCode(target.grade, target.classNo, target.num, target.name);
+        try {
+          await push(ref(db, `notice_acks/${dateStr}`), {
+            who,
+            time: timeStr,
+            updatedAt: `${dateStr} ${timeStr}`
+          });
+        } catch {
+          // 확인 로그 전송 실패는 학생 흐름을 막지 않음
+        }
+      }
+    });
+
+    function selectClass(classNo, btnEl) {
+      selectedClass = classNo;
+      highlightButtons("classGrid", btnEl);
+      renderStudentButtons();
+    }
+
+    function renderClassButtons(classesByGrade) {
+      const classGrid = document.getElementById("classGrid");
+      classGrid.innerHTML = "";
+      const classes = classesByGrade[selectedGrade] || [];
+
+      classes.forEach(c => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "pick-btn";
+        btn.textContent = `${c}반`;
+        btn.onclick = () => selectClass(c, btn);
+        classGrid.appendChild(btn);
+      });
+
+      if (classes.length > 0) classGrid.firstChild.click();
+    }
+
+    function initUI() {
+      const { grades, classesByGrade } = buildRosterStructure();
+      const gradeGrid = document.getElementById("gradeGrid");
+      gradeGrid.innerHTML = "";
+
+      grades.forEach(g => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "pick-btn";
+        btn.textContent = `${g}학년`;
+        btn.onclick = () => {
+          selectedGrade = g;
+          selectedClass = null;
+          highlightButtons("gradeGrid", btn);
+          renderClassButtons(classesByGrade);
+          renderStudentButtons();
+        };
+        gradeGrid.appendChild(btn);
+      });
+
+      if (grades.length > 0) gradeGrid.firstChild.click();
+    }
+
+    document.getElementById("openHistoryBtn").addEventListener("click", async () => {
+      const modal = document.getElementById("historyModal");
+      const box = document.getElementById("historyListContainer");
+      box.textContent = "날짜별 활동 공지사항을 불러오는 중...";
+      modal.style.display = "flex";
+
+      try {
+        const [snap1, snap2] = await withTimeout(Promise.all([
+          get(ref(db, "notices")),
+          get(ref(db, "notices2"))
+        ]));
+        const all1 = snap1.val() || {};
+        const all2 = snap2.val() || {};
+
+        const dateSet = new Set([
+          ...Object.keys(all1).filter(k => all1[k]?.message && String(all1[k].message).trim()),
+          ...Object.keys(all2).filter(k => all2[k]?.message && String(all2[k].message).trim())
+        ]);
+        const dates = Array.from(dateSet).sort((a, b) => b.localeCompare(a));
+
+        if (dates.length === 0) {
+          box.textContent = "등록된 활동 공지 이력이 없습니다.";
+          return;
+        }
+
+        box.innerHTML = dates.map(dateKey => {
+          const item1 = all1[dateKey];
+          const item2 = all2[dateKey];
+          const block1 = (item1 && item1.message)
+            ? `<div class="history-item-body"><strong>[${item1.tag || "활동공지"}]</strong> ${String(item1.message).trim()}</div>`
+            : "";
+          const block2 = (item2 && item2.message)
+            ? `<div class="history-item-body" style="margin-top:6px; color:#1e3a8a;"><strong>[2차 · ${item2.tag || "2차공지"}]</strong> ${String(item2.message).trim()}</div>`
+            : "";
+
+          return `
+            <div class="history-item">
+              <div class="history-item-head">
+                <span>${dateKey}</span>
+              </div>
+              ${block1}
+              ${block2}
+            </div>
+          `;
+        }).join("");
+      } catch (err) {
+        box.textContent = "공지 목록 불러오기 오류: " + err.message;
+      }
+    });
+
+    document.getElementById("closeHistoryBtn").addEventListener("click", () => {
+      document.getElementById("historyModal").style.display = "none";
+    });
+
+    document.getElementById("openAdminBtn").addEventListener("click", () => {
+      document.getElementById("adminModal").style.display = "flex";
+    });
+
+    document.getElementById("closeAdminBtn").addEventListener("click", () => {
+      document.getElementById("adminModal").style.display = "none";
+    });
+
+    document.getElementById("loginAdminBtn").addEventListener("click", () => {
+      const clsInput = document.getElementById("admClass").value.trim();
+      const nameInput = document.getElementById("admName").value.replace(/\s+/g, "").trim();
+      const pinInput = document.getElementById("admPin").value.trim();
+
+      const superName = String(SUPER_ADMIN?.name || "admin").replace(/\s+/g, "").trim();
+      const superPin = String(SUPER_ADMIN?.pin || "1111").trim();
+
+      if (nameInput === superName && pinInput === superPin) {
+        sessionStorage.setItem("att_admin_auth", "true");
+        sessionStorage.setItem("att_admin_role", "super");
+        sessionStorage.setItem("att_admin_user", "관리자");
+        sessionStorage.setItem("att_admin_class", "");
+        window.location.href = "./admin.html";
+        return;
+      }
+
+      if (pinInput !== String(ADMIN_PIN).trim()) {
+        return showToast("PIN 번호가 일치하지 않습니다.", true);
+      }
+
+      const matched = ADMIN_LIST.find(item => {
+        const rowCls = String(item.classRaw || "").trim();
+        const rowName = String(item.name || "").replace(/\s+/g, "").trim();
+        const normCls = /^\d{3}$/.test(rowCls) ? String(parseInt(rowCls.slice(1), 10)) : rowCls;
+        const classMatch = (clsInput === rowCls) || (clsInput === normCls);
+        return classMatch && nameInput === rowName;
+      });
+
+      if (!matched) {
+        return showToast("교사 명단에서 반과 이름을 찾을 수 없습니다.", true);
+      }
+
+      sessionStorage.setItem("att_admin_auth", "true");
+      sessionStorage.setItem("att_admin_role", "teacher");
+      sessionStorage.setItem("att_admin_user", `${matched.classRaw} ${matched.name}`);
+      sessionStorage.setItem("att_admin_class", matched.classRaw);
+      window.location.href = "./admin.html";
+    });
+
+    startLiveClock();
+    initUI();
+  </script>
+</body>
+</html>

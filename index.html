@@ -21,7 +21,7 @@
       --err-bd: #ef4444;
       --err-tx: #b91c1c;
       --warn-bg: #fffbeb;
-      --warn-bd: #fcd34d;
+      --warn-bd: #f59e0b;
       --warn-tx: #92400e;
     }
 
@@ -104,7 +104,7 @@
     .notice-card {
       display: none;
       margin-bottom: 14px;
-      padding: 13px 15px;
+      padding: 14px 15px;
       border-radius: 14px;
       background: var(--warn-bg);
       border: 1.5px solid var(--warn-bd);
@@ -115,9 +115,21 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
       font-size: 12px;
       font-weight: 800;
-      margin-bottom: 5px;
+      margin-bottom: 6px;
+    }
+
+    .notice-tag {
+      background: #fef3c7;
+      border: 1px solid #f59e0b;
+      color: #78350f;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
     }
 
     .notice-body {
@@ -125,6 +137,36 @@
       font-weight: 700;
       color: #451a03;
       white-space: pre-line;
+    }
+
+    .notice-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px dashed #fcd34d;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .ack-btn {
+      padding: 5px 11px;
+      font-size: 12px;
+      font-weight: 800;
+      border-radius: 8px;
+      border: 1px solid #d97706;
+      background: #ffffff;
+      color: #92400e;
+      cursor: pointer;
+    }
+
+    .ack-btn.done {
+      background: #10b981;
+      border-color: #059669;
+      color: #ffffff;
     }
 
     .toast-box {
@@ -304,10 +346,14 @@
 
     <div class="notice-card" id="todayNoticeCard">
       <div class="notice-header">
-        <span>📢 오늘의 공지사항</span>
+        <span><span class="notice-tag" id="todayNoticeTag">공지</span> 오늘의 공지사항</span>
         <span id="todayNoticeMeta"></span>
       </div>
       <div class="notice-body" id="todayNoticeText"></div>
+      <div class="notice-footer">
+        <span id="todayNoticeAckInfo">공지 확인 0명</span>
+        <button type="button" class="ack-btn" id="ackNoticeBtn">확인했어요</button>
+      </div>
     </div>
 
     <div class="toast-box" id="toastBox"></div>
@@ -358,7 +404,7 @@
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+    import { getDatabase, ref, set, push, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
     import { FIREBASE_CONFIG, ADMIN_PIN, SUPER_ADMIN, ROSTER_STUDENTS, ADMIN_LIST } from "./firebase-config.js";
 
     const app = initializeApp(FIREBASE_CONFIG);
@@ -370,6 +416,8 @@
     let isSubmitting = false;
     let currentNoticeDate = null;
     let unsubscribeNotice = null;
+    let unsubscribeAck = null;
+    let ackedByCurrentStudent = false;
 
     function pad(n) {
       return String(n).padStart(2, "0");
@@ -390,26 +438,52 @@
       box.style.display = "block";
     }
 
+    function refreshAckButtonState() {
+      const btn = document.getElementById("ackNoticeBtn");
+      if (ackedByCurrentStudent) {
+        btn.textContent = "확인 완료 ✓";
+        btn.className = "ack-btn done";
+      } else {
+        btn.textContent = "확인했어요";
+        btn.className = "ack-btn";
+      }
+    }
+
     function subscribeTodayNotice(dateStr) {
       if (currentNoticeDate === dateStr && unsubscribeNotice) return;
-      if (unsubscribeNotice) {
-        unsubscribeNotice();
-        unsubscribeNotice = null;
-      }
+      if (unsubscribeNotice) { unsubscribeNotice(); unsubscribeNotice = null; }
+      if (unsubscribeAck) { unsubscribeAck(); unsubscribeAck = null; }
       currentNoticeDate = dateStr;
+      ackedByCurrentStudent = false;
+      refreshAckButtonState();
 
       unsubscribeNotice = onValue(ref(db, `notices/${dateStr}`), (snap) => {
         const data = snap.val();
         const card = document.getElementById("todayNoticeCard");
+        const tagEl = document.getElementById("todayNoticeTag");
         const textEl = document.getElementById("todayNoticeText");
         const metaEl = document.getElementById("todayNoticeMeta");
 
         if (data && data.message && String(data.message).trim()) {
+          tagEl.textContent = data.tag || "공지";
           textEl.textContent = String(data.message).trim();
           metaEl.textContent = data.author ? `${data.author} · ${dateStr}` : dateStr;
           card.style.display = "block";
         } else {
           card.style.display = "none";
+        }
+      });
+
+      unsubscribeAck = onValue(ref(db, `notice_acks/${dateStr}`), (snap) => {
+        const val = snap.val() || {};
+        const list = Object.values(val);
+        const count = list.length;
+        const infoEl = document.getElementById("todayNoticeAckInfo");
+        if (count === 0) {
+          infoEl.textContent = "공지 확인 0명";
+        } else {
+          const recentNames = list.slice(-3).map(x => x.who || "확인").join(", ");
+          infoEl.textContent = `공지 확인 ${count}명 (${recentNames})`;
         }
       });
     }
@@ -489,6 +563,8 @@
         btn.onclick = () => {
           if (isSubmitting) return;
           selectedStudent = stu;
+          ackedByCurrentStudent = false;
+          refreshAckButtonState();
           highlightButtons("studentGrid", btn);
           updatePreview();
         };
@@ -545,6 +621,29 @@
 
       if (grades.length > 0) gradeGrid.firstChild.click();
     }
+
+    document.getElementById("ackNoticeBtn").addEventListener("click", async () => {
+      if (ackedByCurrentStudent) return;
+      const now = new Date();
+      const dateStr = getDateStr(now);
+      const timeStr = getTimeStr(now);
+      const who = selectedStudent
+        ? `${selectedGrade}-${selectedClass} ${selectedStudent.num}번 ${selectedStudent.name}`
+        : (selectedClass ? `${selectedGrade}-${selectedClass}반 학생` : "학생");
+
+      try {
+        await push(ref(db, `notice_acks/${dateStr}`), {
+          who,
+          time: timeStr,
+          updatedAt: `${dateStr} ${timeStr}`
+        });
+        ackedByCurrentStudent = true;
+        refreshAckButtonState();
+        showToast(`공지 확인이 교사모드에 실시간 전달되었습니다. (${who})`, false);
+      } catch (err) {
+        showToast("공지 확인 전송 오류: " + err.message, true);
+      }
+    });
 
     document.getElementById("submitBtn").addEventListener("click", async () => {
       if (!selectedStudent || isSubmitting) return;

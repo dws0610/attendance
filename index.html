@@ -334,3 +334,228 @@
     function pad(n) {
       return String(n).padStart(2, "0");
     }
+
+    function getDateStr(d = new Date()) {
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    }
+
+    function getTimeStr(d = new Date()) {
+      return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+    }
+
+    function showToast(msg, isError) {
+      const box = document.getElementById("toastBox");
+      box.textContent = msg;
+      box.className = isError ? "toast-box error" : "toast-box";
+      box.style.display = "block";
+    }
+
+    function startLiveClock() {
+      const updateText = () => {
+        const d = new Date();
+        document.getElementById("nowClockText").textContent = `출석 일시 · ${getDateStr(d)} ${getTimeStr(d)}`;
+      };
+      updateText();
+      setInterval(updateText, 1000);
+    }
+
+    function buildRosterStructure() {
+      const gradesSet = new Set();
+      const classMap = {};
+
+      ROSTER_STUDENTS.forEach(s => {
+        const g = String(s.grade).trim();
+        const c = String(s.classNo).trim();
+        if (!g || !c) return;
+        gradesSet.add(g);
+        if (!classMap[g]) classMap[g] = new Set();
+        classMap[g].add(c);
+      });
+
+      const grades = Array.from(gradesSet).sort((a, b) => Number(a) - Number(b));
+      const classesByGrade = {};
+      grades.forEach(g => {
+        classesByGrade[g] = Array.from(classMap[g]).sort((a, b) => Number(a) - Number(b));
+      });
+
+      return { grades, classesByGrade };
+    }
+
+    function highlightButtons(containerId, activeBtn) {
+      const btns = document.getElementById(containerId).querySelectorAll("button");
+      btns.forEach(b => b.classList.remove("selected"));
+      if (activeBtn) activeBtn.classList.add("selected");
+    }
+
+    function updatePreview() {
+      const box = document.getElementById("previewBox");
+      const submitBtn = document.getElementById("submitBtn");
+
+      if (!selectedStudent) {
+        box.className = "student-preview";
+        box.innerHTML = '<span style="color: var(--muted);">번호와 이름을 선택해 주세요.</span>';
+        submitBtn.disabled = true;
+        return;
+      }
+
+      box.className = "student-preview ready";
+      box.innerHTML = `
+        <span><strong>${selectedGrade}학년 ${selectedClass}반 ${selectedStudent.num}번</strong></span>
+        <span class="student-name">${selectedStudent.name}</span>
+      `;
+      submitBtn.disabled = isSubmitting;
+    }
+
+    function renderStudentButtons() {
+      const studentGrid = document.getElementById("studentGrid");
+      studentGrid.innerHTML = "";
+      if (!selectedGrade || !selectedClass) return;
+
+      const list = ROSTER_STUDENTS
+        .filter(s => String(s.grade).trim() === selectedGrade && String(s.classNo).trim() === selectedClass)
+        .sort((a, b) => Number(a.num) - Number(b.num));
+
+      list.forEach(stu => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "student-btn";
+        btn.innerHTML = `<span class="stu-num">${stu.num}번</span><span class="stu-nm">${stu.name}</span>`;
+        btn.onclick = () => {
+          if (isSubmitting) return;
+          selectedStudent = stu;
+          highlightButtons("studentGrid", btn);
+          updatePreview();
+        };
+        studentGrid.appendChild(btn);
+      });
+    }
+
+    function selectClass(classNo, btnEl) {
+      selectedClass = classNo;
+      selectedStudent = null;
+      highlightButtons("classGrid", btnEl);
+      renderStudentButtons();
+      updatePreview();
+    }
+
+    function renderClassButtons(classesByGrade) {
+      const classGrid = document.getElementById("classGrid");
+      classGrid.innerHTML = "";
+      const classes = classesByGrade[selectedGrade] || [];
+
+      classes.forEach(c => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "pick-btn";
+        btn.textContent = `${c}반`;
+        btn.onclick = () => selectClass(c, btn);
+        classGrid.appendChild(btn);
+      });
+
+      if (classes.length > 0) classGrid.firstChild.click();
+    }
+
+    function initUI() {
+      const { grades, classesByGrade } = buildRosterStructure();
+      const gradeGrid = document.getElementById("gradeGrid");
+      gradeGrid.innerHTML = "";
+
+      grades.forEach(g => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "pick-btn";
+        btn.textContent = `${g}학년`;
+        btn.onclick = () => {
+          selectedGrade = g;
+          selectedClass = null;
+          selectedStudent = null;
+          highlightButtons("gradeGrid", btn);
+          renderClassButtons(classesByGrade);
+          renderStudentButtons();
+          updatePreview();
+        };
+        gradeGrid.appendChild(btn);
+      });
+
+      if (grades.length > 0) gradeGrid.firstChild.click();
+    }
+
+    document.getElementById("submitBtn").addEventListener("click", async () => {
+      if (!selectedStudent || isSubmitting) return;
+
+      isSubmitting = true;
+      const target = selectedStudent;
+      const btn = document.getElementById("submitBtn");
+      btn.disabled = true;
+      btn.textContent = "출석 처리 중...";
+
+      const now = new Date();
+      const dateStr = getDateStr(now);
+      const timeStr = getTimeStr(now);
+      const safeKey = `${selectedGrade}_${selectedClass}_${target.num}_${target.name}`.replace(/[.#$/\[\]]/g, "_");
+
+      try {
+        await set(ref(db, `attendance/${dateStr}/${safeKey}`), {
+          date: dateStr,
+          time: timeStr,
+          grade: String(selectedGrade),
+          classNo: String(selectedClass),
+          num: String(target.num),
+          name: String(target.name),
+          status: "출석",
+          updatedAt: `${dateStr} ${timeStr}`
+        });
+
+        selectedStudent = null;
+        highlightButtons("studentGrid", null);
+        updatePreview();
+        showToast(`${selectedGrade}학년 ${selectedClass}반 ${target.num}번 ${target.name}님 출석 완료 (${dateStr} ${timeStr})`, false);
+      } catch (err) {
+        showToast("저장 오류: " + err.message, true);
+      } finally {
+        isSubmitting = false;
+        btn.textContent = "출석하기";
+        updatePreview();
+      }
+    });
+
+    document.getElementById("openAdminBtn").addEventListener("click", () => {
+      document.getElementById("adminModal").style.display = "flex";
+    });
+
+    document.getElementById("closeAdminBtn").addEventListener("click", () => {
+      document.getElementById("adminModal").style.display = "none";
+    });
+
+    document.getElementById("loginAdminBtn").addEventListener("click", () => {
+      const clsInput = document.getElementById("admClass").value.trim();
+      const nameInput = document.getElementById("admName").value.replace(/\s+/g, "").trim();
+      const pinInput = document.getElementById("admPin").value.trim();
+
+      if (pinInput !== String(ADMIN_PIN).trim()) {
+        return showToast("PIN 번호가 일치하지 않습니다.", true);
+      }
+
+      const matched = ADMIN_LIST.find(item => {
+        const rowCls = String(item.classRaw || "").trim();
+        const rowName = String(item.name || "").replace(/\s+/g, "").trim();
+        const normCls = /^\d{3}$/.test(rowCls) ? String(parseInt(rowCls.slice(1), 10)) : rowCls;
+        const classMatch = (clsInput === rowCls) || (clsInput === normCls);
+        return classMatch && nameInput === rowName;
+      });
+
+      if (!matched) {
+        return showToast("관리자 명단에서 반과 이름을 찾을 수 없습니다.", true);
+      }
+
+      sessionStorage.setItem("att_admin_auth", "true");
+      sessionStorage.setItem("att_admin_user", `${matched.classRaw} ${matched.name}`);
+      sessionStorage.setItem("att_admin_class", matched.classRaw);
+      window.location.href = "./admin.html";
+    });
+
+    startLiveClock();
+    initUI();
+  </script>
+</body>
+</html>

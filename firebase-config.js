@@ -1,7 +1,7 @@
 export const FIREBASE_CONFIG = {
   apiKey: "AIzaSyBzyHKJrpDf7n7aLEGjy8mZ7uwFe764918",
   authDomain: "yonhi-attendance.firebaseapp.com",
-  databaseURL: "https://yonhi-attendance-default-rtdb.firebaseio.com",
+  databaseURL: "https://yonhi-attendance-default-rtdb.asia-southeast1.firebasedatabase.app",
   projectId: "yonhi-attendance",
   storageBucket: "yonhi-attendance.firebasestorage.app",
   messagingSenderId: "212007135861",

@@ -11,9 +11,9 @@ export const FIREBASE_CONFIG = {
 export const ADMIN_PIN = "1111";
 
 export const SUPER_ADMIN = {
-  name: "admin",
-  pin: "1111@@",
-  label: "admin@"
+  name: "admin@",
+  pin: "1111@",
+  label: "admin"
 };
 
 export const ROSTER_STUDENTS = [

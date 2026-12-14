@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>내 반 학생 출석 관리</title>
+  <style>
+    :root {
+      --bg: #f3f5f8;
+      --card: #ffffff;
+      --text: #18202c;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --primary: #2563eb;
+      --dark: #0f172a;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      font-family: 'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 20px 16px 40px;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    .auth-box {
+      max-width: 390px;
+      margin: 56px auto;
+      background: var(--card);
+      border: 1px solid var(--line);
+      padding: 26px;
+      border-radius: 20px;
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.08);
+    }
+
+    .auth-box h2 { margin: 0 0 18px 0; font-size: 20px; font-weight: 800; }
+    .field { margin-bottom: 13px; }
+    .field label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 5px; }
+    .field input { width: 100%; padding: 10px 12px; font-size: 15px; border: 1.5px solid var(--line); border-radius: 10px; }
+
+    .login-msg {
+      display: none;
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      background: #fef2f2;
+      color: #b91c1c;
+      border: 1px solid #fecaca;
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      padding: 18px 20px;
+      border-radius: 18px;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.05);
+      margin-bottom: 14px;
+    }
+
+    .header-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+    .live-pill {
+      font-size: 12px;
+      font-weight: 800;
+      color: #047857;
+      background: #ecfdf5;
+      border: 1px solid #a7f3d0;
+      padding: 5px 10px;
+      border-radius: 999px;
+    }
+
+    .mini-toast {
+      display: none;
+      margin-bottom: 14px;
+      padding: 11px 15px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 700;
+      background: #ecfdf5;
+      color: #047857;
+      border: 1px solid #a7f3d0;
+    }
+
+    .mini-toast.error {
+      background: #fef2f2;
+      color: #b91c1c;
+      border-color: #fecaca;
+    }
+
+    .myclass-panel {
+      background: var(--card);
+      border: 1px solid var(--line);
+      padding: 20px;
+      border-radius: 20px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.05);
+    }
+
+    .toolbar {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+
+    .class-btn-row { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+
+    .class-chip-btn {
+      padding: 8px 14px;
+      font-size: 14px;
+      font-weight: 700;
+      border-radius: 999px;
+      border: 1.5px solid var(--line);
+      background: #f8fafc;
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .class-chip-btn.active {
+      background: var(--dark);
+      color: #fff;
+      border-color: var(--dark);
+    }
+
+    .stats-box {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 3px;
+      margin-left: auto;
+      text-align: right;
+    }
+
+    .stats-main { font-size: 14px; font-weight: 800; color: var(--text); }
+    .stats-breakdown { font-size: 12px; font-weight: 700; color: var(--muted); }
+
+    .date-bar {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin: 12px 0 8px;
+      padding-top: 12px;
+      border-top: 1px solid var(--line);
+    }
+
+    input, button {
+      padding: 8px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    input[type="date"] { cursor: text; }
+
+    button.primary {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+      font-weight: 700;
+    }
+
+    .student-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(144px, 1fr));
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .stu-card-wrap {
+      position: relative;
+      border: 1.5px solid var(--line);
+      border-radius: 14px;
+      padding: 13px;
+      background: #fff;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+
+    .stu-card-wrap:hover { border-color: #94a3b8; transform: translateY(-1px); }
+    .stu-card-wrap.checked-출석 { background: #f0fdf4; border-color: #86efac; }
+    .stu-card-wrap.checked-지각 { background: #fefce8; border-color: #fde047; }
+    .stu-card-wrap.checked-결석 { background: #fef2f2; border-color: #fca5a5; }
+    .stu-card-wrap.checked-조퇴 { background: #f8fafc; border-color: #cbd5e1; }
+
+    .reset-x-btn {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      width: 24px;
+      height: 24px;
+      padding: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #ef4444;
+      color: #fff;
+      border: none;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 900;
+      line-height: 1;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(239, 68, 68, 0.35);
+    }
+
+    .reset-x-btn:hover { background: #dc2626; }
+
+    .badge-pill {
+      display: inline-block;
+      margin-top: 9px;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: #f1f5f9;
+      color: #475569;
+    }
+
+    .checked-출석 .badge-pill { background: #dcfce7; color: #15803d; }
+    .checked-지각 .badge-pill { background: #fef08a; color: #a16207; }
+    .checked-결석 .badge-pill { background: #fee2e2; color: #b91c1c; }
+    .checked-조퇴 .badge-pill { background: #e2e8f0; color: #334155; }
+
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(2px);
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 999;
+    }
+
+    .modal-card {
+      background: #fff;
+      width: 100%;
+      max-width: 340px;
+      border-radius: 18px;
+      padding: 22px;
+      box-shadow: 0 20px 35px rgba(0, 0, 0, 0.22);
+      text-align: center;
+    }
+
+    .status-btn-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin: 16px 0;
+    }
+
+    .status-choice-btn {
+      padding: 14px;
+      font-size: 15px;
+      font-weight: 800;
+      border-radius: 12px;
+      border: 1.5px solid transparent;
+      cursor: pointer;
+    }
+
+    .st-출석 { background: #dcfce7; color: #15803d; border-color: #86efac; }
+    .st-지각 { background: #fef08a; color: #a16207; border-color: #fde047; }
+    .st-결석 { background: #fee2e2; color: #b91c1c; border-color: #fca5a5; }
+    .st-조퇴 { background: #f1f5f9; color: #334155; border-color: #cbd5e1; }
+  </style>
+</head>
+<body>
+  <div class="auth-box" id="authBox">
+    <h2>관리자 모드 로그인</h2>
+    <div class="field">
+      <label>반 (예: 309 또는 9)</label>
+      <input type="text" id="loginClass" placeholder="반 입력">
+    </div>
+    <div class="field">
+      <label>이름</label>
+      <input type="text" id="loginName" placeholder="이름 입력">
+    </div>
+    <div class="field">
+      <label>PIN 번호</label>
+      <input type="password" id="loginPin" placeholder="PIN 번호 입력">
+    </div>
+    <button type="button" class="primary" id="loginBtn" style="width:100%; padding:12px;">관리자 입장</button>
+    <div class="login-msg" id="loginMsgBox"></div>
+    <div style="margin-top:14px; text-align:center;">
+      <a href="./index.html" style="font-size:13px; color:var(--muted); text-decoration:none;">← 학생 출석 화면으로 돌아가기</a>
+    </div>
+  </div>
+
+  <div id="adminDashboard" style="display:none;">
+    <div class="header">
+      <div>
+        <h2 style="margin:0; font-size:20px; font-weight:800;">내 반 학생 출석 관리</h2>
+        <span id="adminBadge" style="font-size:12px; color:var(--muted);"></span>
+      </div>
+      <div class="header-actions">
+        <span class="live-pill">● 실시간 동기화</span>
+        <a href="./index.html" style="font-size:13px; font-weight:700; color:var(--primary); text-decoration:none; padding:6px 8px;">학생 화면</a>
+        <button type="button" id="logoutBtn">잠그기</button>
+      </div>
+    </div>
+
+    <div class="mini-toast" id="miniToast"></div>
+
+    <div class="myclass-panel">
+      <div class="toolbar">
+        <div class="class-btn-row" id="myClassBtnRow"></div>
+        <div class="stats-box">
+          <span class="stats-main" id="myClassStats"></span>
+          <span class="stats-breakdown" id="myClassBreakdown"></span>
+        </div>
+      </div>
+
+      <div class="date-bar">
+        <label for="selectedDateInput" style="font-size:13px; font-weight:700; color:var(--muted);">조회 날짜</label>
+        <input type="date" id="selectedDateInput">
+        <button type="button" id="todayBtn">오늘</button>
+        <span id="dateModeHint" style="font-size:12px; color:var(--muted);"></span>
+      </div>
+
+      <div style="font-size:12px; color:var(--muted); margin-top:4px;">
+        카드를 누르면 <strong>출석 / 지각 / 결석 / 조퇴</strong>를 선택할 수 있고, 빨간 <strong>✕</strong>를 누르면 선택한 날짜의 기록이 삭제되어 다시 출석할 수 있습니다.
+      </div>
+      <div class="student-grid" id="myClassStudentGrid"></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="statusModal">
+    <div class="modal-card">
+      <h3 id="statusModalTitle" style="margin:0; font-size:18px; font-weight:800;">출결 상태 선택</h3>
+      <div id="statusModalSub" style="font-size:13px; color:var(--muted); margin-top:4px;"></div>
+      <div class="status-btn-grid">
+        <button type="button" class="status-choice-btn st-출석" data-status="출석">출석</button>
+        <button type="button" class="status-choice-btn st-지각" data-status="지각">지각</button>
+        <button type="button" class="status-choice-btn st-결석" data-status="결석">결석</button>
+        <button type="button" class="status-choice-btn st-조퇴" data-status="조퇴">조퇴</button>
+      </div>
+      <button type="button" style="width:100%; background:#f1f5f9; border:none;" id="closeStatusModalBtn">취소</button>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getDatabase, ref, set, remove, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+    import { FIREBASE_CONFIG, ADMIN_PIN, ROSTER_STUDENTS, ADMIN_LIST } from "./firebase-config.js";
+
+    const app = initializeApp(FIREBASE_CONFIG);
+    const db = getDatabase(app);
+
+    let dateRecordsMap = {};
+    let unsubscribeDate = null;
+    let pendingStudent = null;
+    let selectedClassKey = "";
+    let toastTimeout = null;
+
+    function pad(n) {
+      return String(n).padStart(2, "0");
+    }
+
+    function getTodayStr() {
+      const d = new Date();
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    }
+
+    function getActiveDateStr() {
+      return document.getElementById("selectedDateInput").value || getTodayStr();
+    }
+
+    document.getElementById("selectedDateInput").value = getTodayStr();
+
+    function showLoginMsg(msg) {
+      const box = document.getElementById("loginMsgBox");
+      box.textContent = msg;
+      box.style.display = "block";
+    }
+
+    function showMiniToast(msg, isError) {
+      const el = document.getElementById("miniToast");
+      el.textContent = msg;
+      el.className = isError ? "mini-toast error" : "mini-toast";
+      el.style.display = "block";
+      if (toastTimeout) clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => { el.style.display = "none"; }, 2500);
+    }
+
+    function makeStudentKey(grade, classNo, num, name) {
+      return `${grade}_${classNo}_${num}_${name}`.replace(/[.#$/\[\]]/g, "_");
+    }
+
+    function populateClassButtons() {
+      const row = document.getElementById("myClassBtnRow");
+      const pairMap = new Map();
+
+      ROSTER_STUDENTS.forEach(s => {
+        const g = String(s.grade).trim();
+        const c = String(s.classNo).trim();
+        const key = `${g}|${c}`;
+        if (!pairMap.has(key)) {
+          pairMap.set(key, { grade: g, classNo: c, label: `${c}반` });
+        }
+      });
+
+      const items = Array.from(pairMap.values()).sort((a, b) =>
+        (Number(a.grade) - Number(b.grade)) || (Number(a.classNo) - Number(b.classNo))
+      );
+
+      let defaultKey = items.length > 0 ? `${items[0].grade}|${items[0].classNo}` : "";
+      const admCls = String(sessionStorage.getItem("att_admin_class") || "").trim();
+      if (admCls) {
+        const matched = items.find(it =>
+          it.classNo === admCls ||
+          `${it.grade}0${it.classNo}` === admCls ||
+          String(parseInt(admCls.slice(1), 10)) === it.classNo
+        );
+        if (matched) defaultKey = `${matched.grade}|${matched.classNo}`;
+      }
+
+      if (!selectedClassKey) selectedClassKey = defaultKey;
+
+      row.innerHTML = items.map(it => {
+        const key = `${it.grade}|${it.classNo}`;
+        const activeCls = (key === selectedClassKey) ? "class-chip-btn active" : "class-chip-btn";
+        return `<button type="button" class="${activeCls}" data-key="${key}">${it.label}</button>`;
+      }).join("");
+
+      row.querySelectorAll("button").forEach(btn => {
+        btn.addEventListener("click", () => {
+          selectedClassKey = btn.dataset.key;
+          populateClassButtons();
+          renderCards();
+        });
+      });
+    }
+
+    function renderCards() {
+      const grid = document.getElementById("myClassStudentGrid");
+      if (!selectedClassKey) {
+        grid.innerHTML = "";
+        return;
+      }
+
+      const [g, c] = selectedClassKey.split("|");
+      const classStudents = ROSTER_STUDENTS
+        .filter(s => String(s.grade).trim() === g && String(s.classNo).trim() === c)
+        .sort((a, b) => Number(a.num) - Number(b.num));
+
+      const targetDate = getActiveDateStr();
+      const today = getTodayStr();
+      document.getElementById("dateModeHint").textContent =
+        targetDate === today ? "오늘 기록 실시간 연동" : `${targetDate} 기록 조회 중`;
+
+      let countPresent = 0;
+      let countLate = 0;
+      let countAbsent = 0;
+      let countEarly = 0;
+
+      grid.innerHTML = classStudents.map(stu => {
+        const key = makeStudentKey(g, c, stu.num, stu.name);
+        const rec = dateRecordsMap[key];
+        const st = rec ? rec.status : "";
+
+        if (st === "출석") countPresent++;
+        else if (st === "지각") countLate++;
+        else if (st === "결석") countAbsent++;
+        else if (st === "조퇴") countEarly++;
+
+        const clsName = st ? `stu-card-wrap checked-${st}` : "stu-card-wrap";
+        const pillText = st ? st : "미체크";
+        const xBtnHtml = st
+          ? `<button type="button" class="reset-x-btn" title="출석 다시 하기" data-reset-key="${key}" data-stu-label="${stu.num}번 ${stu.name}">✕</button>`
+          : "";
+
+        return `
+          <div class="${clsName}" data-g="${g}" data-c="${c}" data-num="${stu.num}" data-name="${stu.name}">
+            ${xBtnHtml}
+            <div style="font-size:12px; font-weight:600; color:var(--muted); padding-right:24px;">${stu.num}번</div>
+            <div style="font-size:16px; font-weight:800; margin-top:2px;">${stu.name}</div>
+            <span class="badge-pill">${pillText}</span>
+          </div>
+        `;
+      }).join("");
+
+      grid.querySelectorAll(".stu-card-wrap").forEach(card => {
+        card.addEventListener("click", () => {
+          pendingStudent = {
+            targetDate,
+            grade: card.dataset.g,
+            classNo: card.dataset.c,
+            num: card.dataset.num,
+            name: card.dataset.name
+          };
+          document.getElementById("statusModalTitle").textContent = `${pendingStudent.num}번 ${pendingStudent.name}`;
+          document.getElementById("statusModalSub").textContent = `${targetDate} · ${pendingStudent.classNo}반 · 상태를 선택하세요`;
+          document.getElementById("statusModal").style.display = "flex";
+        });
+      });
+
+      grid.querySelectorAll(".reset-x-btn").forEach(btn => {
+        btn.addEventListener("click", async (e) => {
+          e.stopPropagation();
+          const key = btn.dataset.resetKey;
+          const label = btn.dataset.stuLabel;
+          try {
+            await remove(ref(db, `attendance/${targetDate}/${key}`));
+            showMiniToast(`${label} 기록 초기화 완료`, false);
+          } catch (err) {
+            showMiniToast("초기화 오류: " + err.message, true);
+          }
+        });
+      });
+
+      const checkedCount = countPresent + countLate + countAbsent + countEarly;
+      document.getElementById("myClassStats").textContent =
+        `${targetDate} · ${c}반 체크 ${checkedCount} / ${classStudents.length}명`;
+      document.getElementById("myClassBreakdown").textContent =
+        `출석 ${countPresent} · 지각 ${countLate} · 결석 ${countAbsent} · 조퇴 ${countEarly}`;
+    }
+
+    function subscribeDate(dateStr) {
+      if (unsubscribeDate) {
+        unsubscribeDate();
+        unsubscribeDate = null;
+      }
+      const dateRef = ref(db, `attendance/${dateStr}`);
+      unsubscribeDate = onValue(dateRef, (snap) => {
+        dateRecordsMap = snap.val() || {};
+        renderCards();
+      }, (err) => {
+        showMiniToast("실시간 수신 오류: " + err.message, true);
+      });
+    }
+
+    function showDashboard() {
+      document.getElementById("authBox").style.display = "none";
+      document.getElementById("adminDashboard").style.display = "block";
+      const userInfo = sessionStorage.getItem("att_admin_user") || "인증됨";
+      document.getElementById("adminBadge").textContent = `접속자 · ${userInfo}`;
+      populateClassButtons();
+      subscribeDate(getActiveDateStr());
+    }
+
+    document.getElementById("loginBtn").addEventListener("click", () => {
+      const clsInput = document.getElementById("loginClass").value.trim();
+      const nameInput = document.getElementById("loginName").value.replace(/\s+/g, "").trim();
+      const pinInput = document.getElementById("loginPin").value.trim();
+
+      if (pinInput !== String(ADMIN_PIN).trim()) {
+        return showLoginMsg("PIN 번호가 일치하지 않습니다.");
+      }
+
+      const matched = ADMIN_LIST.find(item => {
+        const rowCls = String(item.classRaw || "").trim();
+        const rowName = String(item.name || "").replace(/\s+/g, "").trim();
+        const normCls = /^\d{3}$/.test(rowCls) ? String(parseInt(rowCls.slice(1), 10)) : rowCls;
+        const classMatch = (clsInput === rowCls) || (clsInput === normCls);
+        return classMatch && nameInput === rowName;
+      });
+
+      if (!matched) {
+        return showLoginMsg("관리자 명단에서 반과 이름을 찾을 수 없습니다.");
+      }
+
+      sessionStorage.setItem("att_admin_auth", "true");
+      sessionStorage.setItem("att_admin_user", `${matched.classRaw} ${matched.name}`);
+      sessionStorage.setItem("att_admin_class", matched.classRaw);
+      showDashboard();
+    });
+
+    document.getElementById("logoutBtn").addEventListener("click", () => {
+      if (unsubscribeDate) unsubscribeDate();
+      sessionStorage.removeItem("att_admin_auth");
+      sessionStorage.removeItem("att_admin_user");
+      sessionStorage.removeItem("att_admin_class");
+      document.getElementById("adminDashboard").style.display = "none";
+      document.getElementById("authBox").style.display = "block";
+      document.getElementById("loginPin").value = "";
+      document.getElementById("loginMsgBox").style.display = "none";
+    });
+
+    document.getElementById("selectedDateInput").addEventListener("change", () => {
+      if (!document.getElementById("selectedDateInput").value) {
+        document.getElementById("selectedDateInput").value = getTodayStr();
+      }
+      subscribeDate(getActiveDateStr());
+    });
+
+    document.getElementById("todayBtn").addEventListener("click", () => {
+      document.getElementById("selectedDateInput").value = getTodayStr();
+      subscribeDate(getActiveDateStr());
+    });
+
+    document.getElementById("closeStatusModalBtn").addEventListener("click", () => {
+      pendingStudent = null;
+      document.getElementById("statusModal").style.display = "none";
+    });
+
+    document.querySelectorAll(".status-choice-btn").forEach(btn => {
+      btn.addEventListener("click", async () => {
+        if (!pendingStudent) return;
+        const status = btn.dataset.status;
+        const target = pendingStudent;
+        pendingStudent = null;
+        document.getElementById("statusModal").style.display = "none";
+
+        const now = new Date();
+        const timeStr = `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+        const key = makeStudentKey(target.grade, target.classNo, target.num, target.name);
+
+        try {
+          await set(ref(db, `attendance/${target.targetDate}/${key}`), {
+            date: target.targetDate,
+            time: timeStr,
+            grade: String(target.grade),
+            classNo: String(target.classNo),
+            num: String(target.num),
+            name: String(target.name),
+            status: status,
+            updatedAt: `${getTodayStr()} ${timeStr}`
+          });
+          showMiniToast(`${target.num}번 ${target.name} → ${status} 반영됨`, false);
+        } catch (err) {
+          showMiniToast("반영 오류: " + err.message, true);
+        }
+      });
+    });
+
+    if (sessionStorage.getItem("att_admin_auth") === "true") {
+      showDashboard();
+    }
+  </script>
+</body>
+</html>

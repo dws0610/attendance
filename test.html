@@ -6,7 +6,7 @@
   <title>[테스트] 출석체크</title>
   <style>
     :root {
-      --bg: #f1f5f9;
+      --bg: #f3f5f8;
       --card: #ffffff;
       --text: #18202c;
       --muted: #64748b;
@@ -19,6 +19,12 @@
       --err-bg: #fef2f2;
       --err-bd: #ef4444;
       --err-tx: #b91c1c;
+      --warn-bg: #fffbeb;
+      --warn-bd: #f59e0b;
+      --warn-tx: #92400e;
+      --sub-bg: #eff6ff;
+      --sub-bd: #3b82f6;
+      --sub-tx: #1e3a8a;
       --test-bg: #fef3c7;
       --test-bd: #d97706;
       --test-tx: #92400e;
@@ -49,6 +55,7 @@
       justify-content: space-between;
       align-items: center;
       gap: 8px;
+      flex-wrap: wrap;
     }
 
     .app-shell {
@@ -67,7 +74,13 @@
       margin-bottom: 14px;
     }
 
-    .brand-title { margin: 0; font-size: 21px; font-weight: 800; }
+    .brand-title {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
     .top-actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 
     .pill-btn {
@@ -81,8 +94,23 @@
       color: var(--text);
     }
 
-    .pill-btn.primary { color: #fff; background: var(--primary); border-color: var(--primary); }
-    .pill-btn.danger { color: #b91c1c; background: #fef2f2; border-color: #fecaca; }
+    .pill-btn.warn {
+      color: #92400e;
+      background: #fffbeb;
+      border-color: #f59e0b;
+    }
+
+    .pill-btn.primary {
+      color: #fff;
+      background: var(--primary);
+      border-color: var(--primary);
+    }
+
+    .pill-btn.danger {
+      color: #b91c1c;
+      background: #fef2f2;
+      border-color: #fecaca;
+    }
 
     .now-banner {
       background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
@@ -96,6 +124,16 @@
       justify-content: space-between;
       align-items: center;
       gap: 10px;
+    }
+
+    .now-badge {
+      font-size: 11px;
+      font-weight: 700;
+      background: rgba(16, 185, 129, 0.22);
+      color: #6ee7b7;
+      padding: 4px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
     }
 
     .my-status-card {
@@ -119,24 +157,47 @@
       margin-bottom: 14px;
       padding: 12px 14px;
       border-radius: 12px;
-      font-size: 13px;
+      font-size: 14px;
       font-weight: 700;
       background: var(--ok-bg);
       color: var(--ok-tx);
       border: 1px solid var(--ok-bd);
     }
 
-    .toast-box.error { background: var(--err-bg); color: var(--err-tx); border-color: var(--err-bd); }
+    .toast-box.error {
+      background: var(--err-bg);
+      color: var(--err-tx);
+      border-color: var(--err-bd);
+    }
 
-    .section-block { margin-top: 16px; }
-    .section-title { font-size: 13px; font-weight: 800; color: var(--muted); margin: 0 0 8px 2px; display: flex; justify-content: space-between; }
-    .btn-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 8px; }
-    .student-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(126px, 1fr)); gap: 9px; }
+    .section-block { margin-top: 18px; }
+
+    .section-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--muted);
+      margin: 0 0 10px 2px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .btn-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+      gap: 8px;
+    }
+
+    .student-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(126px, 1fr));
+      gap: 9px;
+    }
 
     .pick-btn {
-      min-height: 44px;
-      padding: 6px 10px;
-      font-size: 15px;
+      min-height: 48px;
+      padding: 8px 10px;
+      font-size: 16px;
       font-weight: 700;
       background: #f8fafc;
       color: var(--text);
@@ -145,7 +206,11 @@
       cursor: pointer;
     }
 
-    .pick-btn.selected { background: var(--dark); color: #fff; border-color: var(--dark); }
+    .pick-btn.selected {
+      background: var(--dark);
+      color: #fff;
+      border-color: var(--dark);
+    }
 
     .student-btn {
       min-height: 74px;
@@ -157,21 +222,45 @@
       cursor: pointer;
       text-align: center;
       line-height: 1.3;
+      transition: transform 0.12s ease, border-color 0.12s ease;
     }
 
+    .student-btn:hover { border-color: #94a3b8; transform: translateY(-1px); }
     .student-btn .stu-num { display: block; font-size: 12px; font-weight: 600; color: var(--muted); }
     .student-btn .stu-nm { display: block; font-size: 15px; font-weight: 800; margin-top: 1px; }
-    .student-btn .stu-st { display: inline-block; margin-top: 5px; font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: #f1f5f9; color: #64748b; }
-    .student-btn .stu-tm { display: block; margin-top: 3px; font-size: 11px; font-weight: 700; }
+    .student-btn .stu-st {
+      display: inline-block;
+      margin-top: 5px;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #f1f5f9;
+      color: #64748b;
+    }
+    .student-btn .stu-tm {
+      display: block;
+      margin-top: 3px;
+      font-size: 11px;
+      font-weight: 700;
+      opacity: 0.9;
+    }
 
     .student-btn.status-출석 { background: #ecfdf5; border-color: #10b981; color: #065f46; }
     .student-btn.status-출석 .stu-st { background: #10b981; color: #fff; }
+    .student-btn.status-지각 { background: #fefce8; border-color: #eab308; color: #854d0e; }
+    .student-btn.status-지각 .stu-st { background: #eab308; color: #fff; }
+    .student-btn.status-결석 { background: #fef2f2; border-color: #ef4444; color: #991b1b; }
+    .student-btn.status-결석 .stu-st { background: #ef4444; color: #fff; }
+    .student-btn.status-조퇴 { background: #f1f5f9; border-color: #64748b; color: #1e293b; }
+    .student-btn.status-조퇴 .stu-st { background: #64748b; color: #fff; }
 
     .modal-backdrop {
       display: none;
       position: fixed;
       inset: 0;
       background: rgba(15, 23, 42, 0.62);
+      backdrop-filter: blur(2px);
       align-items: center;
       justify-content: center;
       padding: 16px;
@@ -185,40 +274,139 @@
       border-radius: 20px;
       padding: 24px;
       box-shadow: 0 22px 40px rgba(0, 0, 0, 0.25);
+      max-height: 88vh;
+      overflow-y: auto;
     }
 
-    .confirm-box { background: #f8fafc; border: 1.5px solid #cbd5e1; border-radius: 16px; padding: 18px 14px; text-align: center; margin: 10px 0 14px; }
+    .role-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+    .role-tab-btn {
+      padding: 11px;
+      font-size: 14px;
+      font-weight: 800;
+      border-radius: 12px;
+      border: 1.5px solid var(--line);
+      background: #f8fafc;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .role-tab-btn.active {
+      background: var(--dark);
+      color: #fff;
+      border-color: var(--dark);
+    }
+
+    .modal-field { margin-bottom: 12px; }
+    .modal-field label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 5px; }
+    .modal-field input { width: 100%; padding: 10px 12px; font-size: 15px; border: 1.5px solid var(--line); border-radius: 10px; }
+
+    .modal-err {
+      display: none;
+      margin-top: 8px;
+      padding: 9px 11px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 700;
+      background: var(--err-bg);
+      color: var(--err-tx);
+      border: 1px solid #fecaca;
+    }
+
+    .confirm-box {
+      background: #f8fafc;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 16px;
+      padding: 18px 14px;
+      text-align: center;
+      margin: 10px 0 14px;
+    }
+
     .confirm-id { font-size: 22px; font-weight: 900; color: var(--primary); }
     .confirm-q { font-size: 16px; font-weight: 800; margin-top: 4px; }
-    .confirm-time { margin-top: 10px; padding: 8px 10px; border-radius: 10px; background: #eff6ff; color: #1d4ed8; font-size: 13px; font-weight: 800; }
-    .popup-notice-box { background: #fffbeb; border: 1.5px solid #f59e0b; border-radius: 14px; padding: 14px; font-size: 15px; font-weight: 700; color: #451a03; white-space: pre-line; margin-top: 10px; }
+    .confirm-time {
+      margin-top: 10px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: #eff6ff;
+      color: #1d4ed8;
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .notice-tag {
+      background: #fef3c7;
+      border: 1px solid #f59e0b;
+      color: #78350f;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    .notice-tag.secondary {
+      background: #dbeafe;
+      border-color: #3b82f6;
+      color: #1e40af;
+    }
+
+    .popup-notice-box {
+      background: #fffbeb;
+      border: 1.5px solid #f59e0b;
+      border-radius: 14px;
+      padding: 14px;
+      font-size: 15px;
+      font-weight: 700;
+      color: #451a03;
+      white-space: pre-line;
+      margin-top: 8px;
+    }
+
+    .popup-notice-box.secondary {
+      background: #eff6ff;
+      border-color: #3b82f6;
+      color: #1e3a8a;
+    }
+
     .modal-actions { display: flex; gap: 8px; margin-top: 16px; }
     .modal-actions button { flex: 1; padding: 12px; font-size: 14px; font-weight: 800; border-radius: 12px; border: none; cursor: pointer; }
+
+    .history-item {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 10px;
+      background: #f8fafc;
+    }
+    .history-item-head { font-size: 12px; font-weight: 800; color: #92400e; margin-bottom: 5px; }
+    .history-item-body { font-size: 14px; font-weight: 600; white-space: pre-line; }
   </style>
 </head>
 <body>
   <div class="test-ribbon">
-    <span>🧪 샌드박스 테스트 버전 (실제 학생 화면·DB 분리됨)</span>
-    <button type="button" class="pill-btn" id="seedTestNoticeBtn">테스트 공지 넣기</button>
+    <span>🧪 [테스트] 실제 화면 동일 흐름 · 테스트 DB 분리됨</span>
+    <div style="display:flex; gap:6px;">
+      <button type="button" class="pill-btn" id="seedTestNoticeBtn">테스트 공지 넣기</button>
+      <button type="button" class="pill-btn danger" id="clearTestDataBtn">테스트 기록 비우기</button>
+    </div>
   </div>
 
   <div class="app-shell">
     <div class="top-bar">
       <h2 class="brand-title">[테스트] 출석체크</h2>
       <div class="top-actions">
-        <button type="button" class="pill-btn danger" id="clearTestDataBtn">테스트 기록 비우기</button>
+        <button type="button" class="pill-btn warn" id="openHistoryBtn">공지 이력</button>
+        <button type="button" class="pill-btn primary" id="openLoginBtn">로그인</button>
         <a href="./index.html" class="pill-btn" style="text-decoration:none;">실제 화면</a>
       </div>
     </div>
 
     <div class="now-banner">
       <span id="nowClockText">현재 시각 불러오는 중...</span>
-      <span style="font-size:11px; font-weight:700; color:#fde68a;">TEST MODE</span>
+      <span class="now-badge">● TEST DB</span>
     </div>
 
     <div class="my-status-card" id="myStatusCard">
       <span id="myStatusText"></span>
-      <button type="button" class="pill-btn" id="reopenNoticeBtn">공지 다시 보기</button>
+      <button type="button" class="pill-btn" id="reopenNoticeBtn">오늘 공지 보기</button>
     </div>
 
     <div class="toast-box" id="toastBox"></div>
@@ -242,13 +430,62 @@
     </div>
   </div>
 
+  <!-- 접속/로그인 팝업 (교사 / 학생 선택) -->
+  <div class="modal-backdrop" id="entryLoginModal">
+    <div class="modal-card">
+      <h3 style="margin:0 0 12px 0; font-size:18px; font-weight:800;">[테스트] 출석체크 로그인</h3>
+      <div class="role-tabs">
+        <button type="button" class="role-tab-btn active" id="tabStudentBtn">학생 로그인</button>
+        <button type="button" class="role-tab-btn" id="tabTeacherBtn">교사 로그인</button>
+      </div>
+
+      <div id="studentLoginForm">
+        <div class="modal-field">
+          <label>학번 (예: 30101 또는 30901)</label>
+          <input type="text" id="stuCodeInput" placeholder="학번 5자리 입력">
+        </div>
+        <div class="modal-field">
+          <label>이름</label>
+          <input type="text" id="stuNameInput" placeholder="이름 입력">
+        </div>
+        <div class="modal-err" id="stuLoginErr"></div>
+        <div class="modal-actions">
+          <button type="button" style="background:#f1f5f9; color:#334155;" id="closeEntryBtn">닫기</button>
+          <button type="button" style="background:#2563eb; color:#fff;" id="submitStudentLoginBtn">다음 (본인 확인)</button>
+        </div>
+      </div>
+
+      <div id="teacherLoginForm" style="display:none;">
+        <div class="modal-field">
+          <label>반 (예: 309 또는 9)</label>
+          <input type="text" id="admClassInput" placeholder="반 입력">
+        </div>
+        <div class="modal-field">
+          <label>이름</label>
+          <input type="text" id="admNameInput" placeholder="이름 입력">
+        </div>
+        <div class="modal-field">
+          <label>PIN 번호</label>
+          <input type="password" id="admPinInput" placeholder="PIN 번호 입력">
+        </div>
+        <div class="modal-err" id="admLoginErr"></div>
+        <div class="modal-actions">
+          <button type="button" style="background:#f1f5f9; color:#334155;" id="closeEntryBtn2">닫기</button>
+          <button type="button" style="background:#0f172a; color:#fff;" id="submitTeacherLoginBtn">교사모드 입장</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 학생 본인 확인 + 출석 시각 안내 팝업 -->
   <div class="modal-backdrop" id="studentConfirmModal">
     <div class="modal-card">
-      <h3 style="margin:0; font-size:18px; font-weight:800;">[테스트] 출석 본인 확인</h3>
+      <h3 style="margin:0; font-size:18px; font-weight:800;">출석 본인 확인</h3>
       <div class="confirm-box">
         <div class="confirm-id" id="confirmCodeText">30101 김가온</div>
         <div class="confirm-q">본인이 맞습니까?</div>
-        <div class="confirm-time" id="confirmCheckTimeText"></div>
+        <div class="confirm-time" id="confirmCheckTimeText">현재 00시 00분에 출석합니다.</div>
+        <div id="confirmPrevStatusText" style="font-size:12px; color:var(--muted); margin-top:8px;"></div>
       </div>
       <div class="modal-actions">
         <button type="button" style="background:#f1f5f9; color:#334155;" id="cancelConfirmBtn">아니오</button>
@@ -257,166 +494,321 @@
     </div>
   </div>
 
+  <!-- 공지사항 팝업 (약 5초 확인 안내 + 진동/알림음) -->
   <div class="modal-backdrop" id="noticePopupModal">
     <div class="modal-card">
-      <div style="display:flex; justify-content:space-between; align-items:center;">
-        <h3 style="margin:0; font-size:18px; font-weight:800;">📢 [테스트] 활동 공지</h3>
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+        <h3 style="margin:0; font-size:18px; font-weight:800;">📢 오늘의 활동 공지</h3>
         <span id="noticeCountdownBadge" style="font-size:12px; font-weight:800; color:#b45309; background:#fef3c7; padding:3px 9px; border-radius:999px;">5초 안내</span>
       </div>
       <div id="noticeDoneTimeBanner" style="font-size:13px; font-weight:800; color:#047857; margin-top:8px;"></div>
-      <div class="popup-notice-box" id="popNoticeBody"></div>
-      <div style="font-size:12px; color:var(--muted); margin-top:10px; text-align:center;">
-        5초 후 자동으로 닫힙니다.
+
+      <div style="margin-top:10px;">
+        <span class="notice-tag" id="popNoticeTag">활동공지</span>
+        <div class="popup-notice-box" id="popNoticeBody">오늘 등록된 활동 공지사항이 없습니다.</div>
       </div>
+
+      <div id="popSecondaryWrap" style="display:none; margin-top:12px;">
+        <span class="notice-tag secondary" id="popNotice2Tag">2차공지</span>
+        <div class="popup-notice-box secondary" id="popNotice2Body"></div>
+      </div>
+
+      <div style="font-size:12px; color:var(--muted); margin-top:10px; text-align:center;">
+        공지 내용을 꼭 확인해 주세요. (5초 후 자동으로 닫힙니다)
+      </div>
+
       <div class="modal-actions">
         <button type="button" style="background:#0f172a; color:#fff;" id="closeNoticePopupBtn">확인 완료</button>
       </div>
     </div>
   </div>
 
+  <!-- 공지 이력 모달 -->
+  <div class="modal-backdrop" id="historyModal">
+    <div class="modal-card">
+      <h3 style="margin:0 0 12px 0; font-size:18px; font-weight:800;">[테스트] 날짜별 활동 공지 이력</h3>
+      <div id="historyListContainer" style="font-size:13px; color:var(--muted);">불러오는 중...</div>
+      <div class="modal-actions">
+        <button type="button" style="background:#0f172a; color:#fff;" id="closeHistoryBtn">닫기</button>
+      </div>
+    </div>
+  </div>
+
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getDatabase, ref, set, remove, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
-    import { FIREBASE_CONFIG, ROSTER_STUDENTS } from "./firebase-config.js?v=6";
+    import { getDatabase, ref, set, push, remove, get, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+    import { FIREBASE_CONFIG, ADMIN_PIN, SUPER_ADMIN, ROSTER_STUDENTS, ADMIN_LIST } from "./firebase-config.js?v=6";
 
     const app = initializeApp(FIREBASE_CONFIG);
     const db = getDatabase(app);
 
     const DB_ATT = "test_attendance";
     const DB_NOT = "test_notices";
+    const DB_NOT2 = "test_notices2";
+    const DB_ACK = "test_notice_acks";
 
     let selectedGrade = null;
     let selectedClass = null;
     let candidateStudent = null;
     let lastCheckedStudent = null;
-    let currentDate = null;
+    let isSubmitting = false;
+
+    let currentSubscribedDate = null;
     let unsubs = [];
-    let attendanceMap = {};
-    let testNotice = null;
-    let autoTimer = null;
-    let countTimer = null;
+    let todayAttendanceMap = {};
+    let todayNoticeData = null;
+    let todayNotice2Data = null;
+    let toastTimer = null;
+    let noticeAutoCloseTimer = null;
+    let noticeCountdownInterval = null;
 
     const pad = (n) => String(n).padStart(2, "0");
     const getDateStr = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
     const getTimeStr = (d = new Date()) => `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
     const getHmStr = (d = new Date()) => `${d.getHours()}시 ${pad(d.getMinutes())}분`;
-    const formatCode = (g, c, n, nm) => `${String(g).trim()}${String(c).trim().padStart(2, "0")}${String(n).trim().padStart(2, "0")} ${nm}`;
-    const makeKey = (g, c, n, nm) => `${g}_${c}_${n}_${nm}`.replace(/[.#$/\[\]]/g, "_");
 
-    function showToast(msg, isError = false) {
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function formatStudentCode(grade, classNo, num, name) {
+      return `${String(grade).trim()}${String(classNo).trim().padStart(2, "0")}${String(num).trim().padStart(2, "0")} ${name}`;
+    }
+
+    function makeStudentKey(grade, classNo, num, name) {
+      return `${grade}_${classNo}_${num}_${name}`.replace(/[.#$/\[\]]/g, "_");
+    }
+
+    function showToast(msg, isError) {
       const box = document.getElementById("toastBox");
       box.textContent = msg;
       box.className = isError ? "toast-box error" : "toast-box";
       box.style.display = "block";
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { box.style.display = "none"; }, 3000);
     }
 
-    function playTestCue() {
-      try { if (navigator.vibrate) navigator.vibrate([150, 80, 150]); } catch {}
+    function playAlertCue() {
+      try { if (navigator.vibrate) navigator.vibrate([180, 90, 180]); } catch {}
       try {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         if (!AudioCtx) return;
         const ctx = new AudioCtx();
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
-        osc.frequency.setValueAtTime(740, ctx.currentTime);
-        gain.gain.setValueAtTime(0.08, ctx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.25);
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(880, ctx.currentTime);
+        gain.gain.setValueAtTime(0.12, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
         osc.connect(gain);
         gain.connect(ctx.destination);
         osc.start();
-        osc.stop(ctx.currentTime + 0.26);
-        setTimeout(() => ctx.close().catch(() => {}), 400);
+        osc.stop(ctx.currentTime + 0.36);
+        setTimeout(() => ctx.close().catch(() => {}), 500);
       } catch {}
     }
 
-    function refreshBanner() {
-      const card = document.getElementById("myStatusCard");
-      if (!lastCheckedStudent) return (card.style.display = "none");
-      const rec = attendanceMap[makeKey(lastCheckedStudent.grade, lastCheckedStudent.classNo, lastCheckedStudent.num, lastCheckedStudent.name)];
-      if (!rec?.status) return (card.style.display = "none");
-      document.getElementById("myStatusText").textContent =
-        `✓ ${formatCode(lastCheckedStudent.grade, lastCheckedStudent.classNo, lastCheckedStudent.num, lastCheckedStudent.name)} · 출석 시각 ${rec.time}`;
-      card.style.display = "flex";
+    function withTimeout(promise, ms = 8000) {
+      return Promise.race([
+        promise,
+        new Promise((_, reject) => setTimeout(() => reject(new Error("Firebase 응답 시간 초과")), ms))
+      ]);
     }
 
-    function renderStudents() {
+    function refreshMyStatusBanner() {
+      const banner = document.getElementById("myStatusCard");
+      if (!lastCheckedStudent) { banner.style.display = "none"; return; }
+      const key = makeStudentKey(lastCheckedStudent.grade, lastCheckedStudent.classNo, lastCheckedStudent.num, lastCheckedStudent.name);
+      const rec = todayAttendanceMap[key];
+      const code = formatStudentCode(lastCheckedStudent.grade, lastCheckedStudent.classNo, lastCheckedStudent.num, lastCheckedStudent.name);
+      if (rec?.status) {
+        document.getElementById("myStatusText").textContent = `✓ ${code} · ${rec.status} (출석 시각: ${rec.time || "-"})`;
+        banner.style.display = "flex";
+      } else {
+        banner.style.display = "none";
+      }
+    }
+
+    function subscribeTodayRealtime(dateStr) {
+      if (currentSubscribedDate === dateStr) return;
+      for (const fn of unsubs) { if (typeof fn === "function") fn(); }
+      unsubs = [];
+      currentSubscribedDate = dateStr;
+
+      unsubs.push(onValue(ref(db, `${DB_ATT}/${dateStr}`), (snap) => {
+        todayAttendanceMap = snap.val() || {};
+        renderStudentButtons();
+        refreshMyStatusBanner();
+      }, (err) => showToast("실시간 연동 오류: " + err.message, true)));
+
+      unsubs.push(onValue(ref(db, `${DB_NOT}/${dateStr}`), (snap) => {
+        const v = snap.val();
+        todayNoticeData = (v && v.message && String(v.message).trim()) ? v : null;
+      }));
+
+      unsubs.push(onValue(ref(db, `${DB_NOT2}/${dateStr}`), (snap) => {
+        const v = snap.val();
+        todayNotice2Data = (v && v.message && String(v.message).trim()) ? v : null;
+      }));
+    }
+
+    function startLiveClock() {
+      const tick = () => {
+        const d = new Date();
+        const dateStr = getDateStr(d);
+        document.getElementById("nowClockText").textContent = `출석 일시 · ${dateStr} ${getTimeStr(d)}`;
+        subscribeTodayRealtime(dateStr);
+      };
+      tick();
+      setInterval(tick, 1000);
+    }
+
+    function buildRosterStructure() {
+      const gradesSet = new Set();
+      const classMap = {};
+      for (const s of ROSTER_STUDENTS) {
+        const g = String(s.grade).trim();
+        const c = String(s.classNo).trim();
+        if (!g || !c) continue;
+        gradesSet.add(g);
+        if (!classMap[g]) classMap[g] = new Set();
+        classMap[g].add(c);
+      }
+      const grades = Array.from(gradesSet).sort((a, b) => Number(a) - Number(b));
+      const classesByGrade = {};
+      for (const g of grades) {
+        classesByGrade[g] = Array.from(classMap[g]).sort((a, b) => Number(a) - Number(b));
+      }
+      return { grades, classesByGrade };
+    }
+
+    function highlightButtons(containerId, activeBtn) {
+      document.getElementById(containerId).querySelectorAll("button").forEach((b) => {
+        b.classList.toggle("selected", b === activeBtn);
+      });
+    }
+
+    function renderStudentButtons() {
       const grid = document.getElementById("studentGrid");
+      const summaryEl = document.getElementById("classLiveSummary");
       grid.innerHTML = "";
-      if (!selectedGrade || !selectedClass) return;
+      if (!selectedGrade || !selectedClass) { summaryEl.textContent = ""; return; }
 
       const list = ROSTER_STUDENTS
         .filter((s) => String(s.grade).trim() === selectedGrade && String(s.classNo).trim() === selectedClass)
         .sort((a, b) => Number(a.num) - Number(b.num));
 
-      let cnt = 0;
+      let checkedCnt = 0;
+      const frag = document.createDocumentFragment();
+
       for (const stu of list) {
-        const rec = attendanceMap[makeKey(selectedGrade, selectedClass, stu.num, stu.name)];
-        if (rec?.status) cnt++;
+        const key = makeStudentKey(selectedGrade, selectedClass, stu.num, stu.name);
+        const rec = todayAttendanceMap[key];
+        const status = rec?.status ? String(rec.status) : "";
+        const timeText = rec?.time ? String(rec.time) : "";
+        if (status) checkedCnt++;
+
         const btn = document.createElement("button");
         btn.type = "button";
-        btn.className = rec?.status ? "student-btn status-출석" : "student-btn";
+        btn.className = status ? `student-btn status-${status}` : "student-btn";
         btn.innerHTML = `
-          <span class="stu-num">${stu.num}번</span>
-          <span class="stu-nm">${stu.name}</span>
-          <span class="stu-st">${rec?.status || "미출석"}</span>
-          ${rec?.time ? `<span class="stu-tm">${rec.time}</span>` : ""}
+          <span class="stu-num">${escapeHtml(stu.num)}번</span>
+          <span class="stu-nm">${escapeHtml(stu.name)}</span>
+          <span class="stu-st">${escapeHtml(status || "미출석")}</span>
+          ${timeText ? `<span class="stu-tm">${escapeHtml(timeText)}</span>` : ""}
         `;
-        btn.onclick = () => openConfirm(stu);
-        grid.appendChild(btn);
+        btn.onclick = () => openStudentConfirmModal({ ...stu, grade: selectedGrade, classNo: selectedClass });
+        frag.appendChild(btn);
       }
-      document.getElementById("classLiveSummary").textContent = `${selectedClass}반 ${cnt}/${list.length}명`;
+
+      grid.appendChild(frag);
+      summaryEl.textContent = `${selectedClass}반 ${checkedCnt}/${list.length}명 완료`;
     }
 
-    function subscribeDate(dStr) {
-      if (currentDate === dStr) return;
-      for (const fn of unsubs) fn();
-      unsubs = [];
-      currentDate = dStr;
+    function openStudentConfirmModal(stu) {
+      if (isSubmitting) return;
+      candidateStudent = stu;
+      const now = new Date();
+      const code = formatStudentCode(stu.grade, stu.classNo, stu.num, stu.name);
+      const key = makeStudentKey(stu.grade, stu.classNo, stu.num, stu.name);
+      const prev = todayAttendanceMap[key];
 
-      unsubs.push(onValue(ref(db, `${DB_ATT}/${dStr}`), (snap) => {
-        attendanceMap = snap.val() || {};
-        renderStudents();
-        refreshBanner();
-      }));
+      document.getElementById("confirmCodeText").textContent = code;
+      document.getElementById("confirmCheckTimeText").textContent = `현재 ${getHmStr(now)}에 출석 처리됩니다.`;
+      document.getElementById("confirmPrevStatusText").textContent = prev?.status
+        ? `기존 기록: ${prev.status} (${prev.time || ""})`
+        : "아직 오늘 출석 기록이 없습니다.";
 
-      unsubs.push(onValue(ref(db, `${DB_NOT}/${dStr}`), (snap) => {
-        testNotice = snap.val() || null;
-      }));
-    }
-
-    function openConfirm(stu) {
-      candidateStudent = { ...stu, grade: selectedGrade, classNo: selectedClass };
-      document.getElementById("confirmCodeText").textContent = formatCode(selectedGrade, selectedClass, stu.num, stu.name);
-      document.getElementById("confirmCheckTimeText").textContent = `현재 ${getHmStr(new Date())}에 출석 처리됩니다.`;
+      const btn = document.getElementById("confirmAttendBtn");
+      btn.disabled = false;
+      btn.textContent = "예, 출석합니다";
       document.getElementById("studentConfirmModal").style.display = "flex";
     }
 
-    function stopTimers() {
-      if (autoTimer) { clearTimeout(autoTimer); autoTimer = null; }
-      if (countTimer) { clearInterval(countTimer); countTimer = null; }
+    function stopNoticeTimers() {
+      if (noticeAutoCloseTimer) { clearTimeout(noticeAutoCloseTimer); noticeAutoCloseTimer = null; }
+      if (noticeCountdownInterval) { clearInterval(noticeCountdownInterval); noticeCountdownInterval = null; }
     }
 
-    function closeNotice() {
-      stopTimers();
-      document.getElementById("noticePopupModal").style.display = "none";
-    }
+    function openNoticePopup(doneMessage = "") {
+      stopNoticeTimers();
+      const dateStr = getDateStr();
+      document.getElementById("noticeDoneTimeBanner").textContent = doneMessage;
 
-    function openNotice(doneText) {
-      stopTimers();
-      document.getElementById("noticeDoneTimeBanner").textContent = doneText;
-      document.getElementById("popNoticeBody").textContent = testNotice?.message || "테스트 공지 문구가 없습니다. (위 '테스트 공지 넣기' 버튼을 눌러보세요)";
+      if (todayNoticeData) {
+        document.getElementById("popNoticeTag").textContent = todayNoticeData.tag || "활동공지";
+        document.getElementById("popNoticeBody").textContent = String(todayNoticeData.message).trim();
+      } else {
+        document.getElementById("popNoticeTag").textContent = "활동공지";
+        document.getElementById("popNoticeBody").textContent = `${dateStr} 등록된 활동 공지사항이 없습니다.`;
+      }
+
+      const secWrap = document.getElementById("popSecondaryWrap");
+      if (todayNotice2Data) {
+        document.getElementById("popNotice2Tag").textContent = todayNotice2Data.tag || "2차공지";
+        document.getElementById("popNotice2Body").textContent = String(todayNotice2Data.message).trim();
+        secWrap.style.display = "block";
+      } else {
+        secWrap.style.display = "none";
+      }
+
       let left = 5;
       const badge = document.getElementById("noticeCountdownBadge");
       badge.textContent = `${left}초 안내`;
       document.getElementById("noticePopupModal").style.display = "flex";
-      playTestCue();
+      playAlertCue();
 
-      countTimer = setInterval(() => {
+      noticeCountdownInterval = setInterval(() => {
         left -= 1;
         if (left > 0) badge.textContent = `${left}초 안내`;
       }, 1000);
-      autoTimer = setTimeout(closeNotice, 5000);
+
+      noticeAutoCloseTimer = setTimeout(() => closeNoticePopup(false), 5000);
     }
+
+    async function closeNoticePopup(recordAck = true) {
+      stopNoticeTimers();
+      document.getElementById("noticePopupModal").style.display = "none";
+      if (recordAck && lastCheckedStudent && (todayNoticeData || todayNotice2Data)) {
+        const now = new Date();
+        const dateStr = getDateStr(now);
+        const timeStr = getTimeStr(now);
+        const who = formatStudentCode(lastCheckedStudent.grade, lastCheckedStudent.classNo, lastCheckedStudent.num, lastCheckedStudent.name);
+        push(ref(db, `${DB_ACK}/${dateStr}`), { who, time: timeStr, updatedAt: `${dateStr} ${timeStr}` }).catch(() => {});
+      }
+    }
+
+    document.getElementById("closeNoticePopupBtn").addEventListener("click", () => closeNoticePopup(true));
+    document.getElementById("reopenNoticeBtn").addEventListener("click", () => {
+      const key = makeStudentKey(lastCheckedStudent.grade, lastCheckedStudent.classNo, lastCheckedStudent.num, lastCheckedStudent.name);
+      const rec = todayAttendanceMap[key];
+      const code = formatStudentCode(lastCheckedStudent.grade, lastCheckedStudent.classNo, lastCheckedStudent.num, lastCheckedStudent.name);
+      openNoticePopup(`✓ ${code} · 출석 시각 ${rec?.time || ""}`);
+    });
 
     document.getElementById("cancelConfirmBtn").addEventListener("click", () => {
       candidateStudent = null;
@@ -424,90 +816,247 @@
     });
 
     document.getElementById("confirmAttendBtn").addEventListener("click", async () => {
-      if (!candidateStudent) return;
+      if (!candidateStudent || isSubmitting) return;
+      isSubmitting = true;
+      const btn = document.getElementById("confirmAttendBtn");
+      btn.disabled = true;
+      btn.textContent = "출석 저장 중...";
+
       const stu = candidateStudent;
-      candidateStudent = null;
-      document.getElementById("studentConfirmModal").style.display = "none";
-
       const now = new Date();
-      const dStr = getDateStr(now);
-      const tStr = getTimeStr(now);
-      const code = formatCode(stu.grade, stu.classNo, stu.num, stu.name);
+      const dateStr = getDateStr(now);
+      const timeStr = getTimeStr(now);
+      const safeKey = makeStudentKey(stu.grade, stu.classNo, stu.num, stu.name);
+      const code = formatStudentCode(stu.grade, stu.classNo, stu.num, stu.name);
 
-      await set(ref(db, `${DB_ATT}/${dStr}/${makeKey(stu.grade, stu.classNo, stu.num, stu.name)}`), {
-        time: tStr,
-        status: "출석"
-      });
-      lastCheckedStudent = stu;
-      showToast(`${code} 테스트 출석 완료 (${tStr})`);
-      openNotice(`✓ ${code} · ${tStr} 출석 완료`);
+      try {
+        await withTimeout(set(ref(db, `${DB_ATT}/${dateStr}/${safeKey}`), {
+          date: dateStr,
+          time: timeStr,
+          grade: String(stu.grade),
+          classNo: String(stu.classNo),
+          num: String(stu.num),
+          name: String(stu.name),
+          status: "출석",
+          updatedAt: `${dateStr} ${timeStr}`
+        }));
+
+        lastCheckedStudent = { ...stu };
+        candidateStudent = null;
+        document.getElementById("studentConfirmModal").style.display = "none";
+        showToast(`${code} 테스트 출석 완료 (${timeStr})`, false);
+        refreshMyStatusBanner();
+        openNoticePopup(`✓ ${code} · ${timeStr} 출석 완료`);
+      } catch (err) {
+        showToast("출석 저장 오류: " + err.message, true);
+        btn.disabled = false;
+        btn.textContent = "예, 출석합니다";
+      } finally {
+        isSubmitting = false;
+      }
     });
 
-    document.getElementById("closeNoticePopupBtn").addEventListener("click", closeNotice);
-    document.getElementById("reopenNoticeBtn").addEventListener("click", () => {
-      const rec = attendanceMap[makeKey(lastCheckedStudent.grade, lastCheckedStudent.classNo, lastCheckedStudent.num, lastCheckedStudent.name)];
-      openNotice(`✓ 출석 시각 ${rec?.time || ""}`);
+    function openEntryModal(role = "student") {
+      document.getElementById("stuLoginErr").style.display = "none";
+      document.getElementById("admLoginErr").style.display = "none";
+      switchRoleTab(role);
+      document.getElementById("entryLoginModal").style.display = "flex";
+    }
+
+    function closeEntryModal() {
+      document.getElementById("entryLoginModal").style.display = "none";
+    }
+
+    function switchRoleTab(role) {
+      const isStu = role === "student";
+      document.getElementById("tabStudentBtn").classList.toggle("active", isStu);
+      document.getElementById("tabTeacherBtn").classList.toggle("active", !isStu);
+      document.getElementById("studentLoginForm").style.display = isStu ? "block" : "none";
+      document.getElementById("teacherLoginForm").style.display = isStu ? "none" : "block";
+    }
+
+    document.getElementById("openLoginBtn").addEventListener("click", () => openEntryModal("student"));
+    document.getElementById("tabStudentBtn").addEventListener("click", () => switchRoleTab("student"));
+    document.getElementById("tabTeacherBtn").addEventListener("click", () => switchRoleTab("teacher"));
+    document.getElementById("closeEntryBtn").addEventListener("click", closeEntryModal);
+    document.getElementById("closeEntryBtn2").addEventListener("click", closeEntryModal);
+
+    document.getElementById("submitStudentLoginBtn").addEventListener("click", () => {
+      const codeRaw = document.getElementById("stuCodeInput").value.replace(/\D/g, "").trim();
+      const nameRaw = document.getElementById("stuNameInput").value.replace(/\s+/g, "").trim();
+      const errBox = document.getElementById("stuLoginErr");
+
+      if (!codeRaw || !nameRaw) {
+        errBox.textContent = "학번과 이름을 모두 입력해 주세요.";
+        errBox.style.display = "block";
+        return;
+      }
+
+      const matched = ROSTER_STUDENTS.find((s) => {
+        const expectedCode = `${String(s.grade).trim()}${String(s.classNo).trim().padStart(2, "0")}${String(s.num).trim().padStart(2, "0")}`;
+        const shortCode = `${String(s.grade).trim()}${String(s.classNo).trim()}${String(s.num).trim()}`;
+        return (codeRaw === expectedCode || codeRaw === shortCode) && String(s.name).replace(/\s+/g, "") === nameRaw;
+      });
+
+      if (!matched) {
+        errBox.textContent = "명단에서 학번과 일치하는 학생을 찾을 수 없습니다.";
+        errBox.style.display = "block";
+        return;
+      }
+
+      errBox.style.display = "none";
+      closeEntryModal();
+      openStudentConfirmModal(matched);
+    });
+
+    document.getElementById("submitTeacherLoginBtn").addEventListener("click", () => {
+      const clsInput = document.getElementById("admClassInput").value.trim();
+      const nameInput = document.getElementById("admNameInput").value.replace(/\s+/g, "").trim();
+      const pinInput = document.getElementById("admPinInput").value.trim();
+      const errBox = document.getElementById("admLoginErr");
+
+      const superName = String(SUPER_ADMIN?.name || "admin").replace(/\s+/g, "").trim();
+      const superPin = String(SUPER_ADMIN?.pin || "1111").trim();
+
+      if (nameInput === superName && pinInput === superPin) {
+        sessionStorage.setItem("att_admin_auth", "true");
+        sessionStorage.setItem("att_admin_role", "super");
+        sessionStorage.setItem("att_admin_user", "관리자");
+        sessionStorage.setItem("att_admin_class", "");
+        window.location.href = "./admin.html";
+        return;
+      }
+
+      if (pinInput !== String(ADMIN_PIN).trim()) {
+        errBox.textContent = "PIN 번호가 일치하지 않습니다.";
+        errBox.style.display = "block";
+        return;
+      }
+
+      const matched = ADMIN_LIST.find((item) => {
+        const rowCls = String(item.classRaw || "").trim();
+        const rowName = String(item.name || "").replace(/\s+/g, "").trim();
+        const normCls = /^\d{3}$/.test(rowCls) ? String(parseInt(rowCls.slice(1), 10)) : rowCls;
+        return (clsInput === rowCls || clsInput === normCls) && nameInput === rowName;
+      });
+
+      if (!matched) {
+        errBox.textContent = "교사 명단에서 반과 이름을 찾을 수 없습니다.";
+        errBox.style.display = "block";
+        return;
+      }
+
+      sessionStorage.setItem("att_admin_auth", "true");
+      sessionStorage.setItem("att_admin_role", "teacher");
+      sessionStorage.setItem("att_admin_user", `${matched.classRaw} ${matched.name}`);
+      sessionStorage.setItem("att_admin_class", matched.classRaw);
+      window.location.href = "./admin.html";
     });
 
     document.getElementById("seedTestNoticeBtn").addEventListener("click", async () => {
       const dStr = getDateStr();
       await set(ref(db, `${DB_NOT}/${dStr}`), {
-        message: "[테스트 공지] 16:30 정문 집합 및 준비물 확인 바랍니다."
+        tag: "테스트공지",
+        message: "[테스트] 활동 안내입니다. 5초 뒤 자동으로 닫히거나 확인 완료를 눌러주세요."
       });
-      showToast(`${dStr} 테스트 공지가 등록되었습니다.`);
+      showToast(`${dStr} 테스트 공지를 등록했습니다.`, false);
     });
 
     document.getElementById("clearTestDataBtn").addEventListener("click", async () => {
       const dStr = getDateStr();
-      await remove(ref(db, `${DB_ATT}/${dStr}`));
-      await remove(ref(db, `${DB_NOT}/${dStr}`));
+      await Promise.all([
+        remove(ref(db, `${DB_ATT}/${dStr}`)),
+        remove(ref(db, `${DB_NOT}/${dStr}`)),
+        remove(ref(db, `${DB_NOT2}/${dStr}`)),
+        remove(ref(db, `${DB_ACK}/${dStr}`))
+      ]);
       lastCheckedStudent = null;
-      refreshBanner();
-      showToast(`${dStr} 테스트 출결·공지 기록을 모두 비웠습니다.`);
+      refreshMyStatusBanner();
+      showToast(`${dStr} 테스트 데이터를 비웠습니다.`, false);
     });
 
-    function initSelectors() {
-      const grades = Array.from(new Set(ROSTER_STUDENTS.map((s) => String(s.grade).trim()))).sort((a, b) => Number(a) - Number(b));
-      const gGrid = document.getElementById("gradeGrid");
-      grades.forEach((g) => {
-        const b = document.createElement("button");
-        b.type = "button";
-        b.className = "pick-btn";
-        b.textContent = `${g}학년`;
-        b.onclick = () => {
-          selectedGrade = g;
-          gGrid.querySelectorAll("button").forEach((x) => x.classList.toggle("selected", x === b));
-          const classes = Array.from(new Set(ROSTER_STUDENTS.filter((s) => String(s.grade).trim() === g).map((s) => String(s.classNo).trim()))).sort((a, b) => Number(a) - Number(b));
-          const cGrid = document.getElementById("classGrid");
-          cGrid.innerHTML = "";
-          classes.forEach((c) => {
-            const cb = document.createElement("button");
-            cb.type = "button";
-            cb.className = "pick-btn";
-            cb.textContent = `${c}반`;
-            cb.onclick = () => {
-              selectedClass = c;
-              cGrid.querySelectorAll("button").forEach((x) => x.classList.toggle("selected", x === cb));
-              renderStudents();
-            };
-            cGrid.appendChild(cb);
-          });
-          if (cGrid.firstChild) cGrid.firstChild.click();
-        };
-        gGrid.appendChild(b);
-      });
-      if (gGrid.firstChild) gGrid.firstChild.click();
+    function selectClass(classNo, btnEl) {
+      selectedClass = classNo;
+      highlightButtons("classGrid", btnEl);
+      renderStudentButtons();
     }
 
-    const tick = () => {
-      const d = new Date();
-      const dStr = getDateStr(d);
-      document.getElementById("nowClockText").textContent = `${dStr} ${getTimeStr(d)}`;
-      subscribeDate(dStr);
-    };
-    tick();
-    setInterval(tick, 1000);
-    initSelectors();
+    function renderClassButtons(classesByGrade) {
+      const classGrid = document.getElementById("classGrid");
+      classGrid.innerHTML = "";
+      const classes = classesByGrade[selectedGrade] || [];
+      for (const c of classes) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "pick-btn";
+        btn.textContent = `${c}반`;
+        btn.onclick = () => selectClass(c, btn);
+        classGrid.appendChild(btn);
+      }
+      if (classes.length > 0) classGrid.firstChild.click();
+    }
+
+    function initUI() {
+      const { grades, classesByGrade } = buildRosterStructure();
+      const gradeGrid = document.getElementById("gradeGrid");
+      gradeGrid.innerHTML = "";
+      for (const g of grades) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "pick-btn";
+        btn.textContent = `${g}학년`;
+        btn.onclick = () => {
+          selectedGrade = g;
+          selectedClass = null;
+          highlightButtons("gradeGrid", btn);
+          renderClassButtons(classesByGrade);
+          renderStudentButtons();
+        };
+        gradeGrid.appendChild(btn);
+      }
+      if (grades.length > 0) gradeGrid.firstChild.click();
+    }
+
+    document.getElementById("openHistoryBtn").addEventListener("click", async () => {
+      const modal = document.getElementById("historyModal");
+      const box = document.getElementById("historyListContainer");
+      box.textContent = "테스트 공지 이력을 불러오는 중...";
+      modal.style.display = "flex";
+
+      try {
+        const [snap1, snap2] = await withTimeout(Promise.all([get(ref(db, DB_NOT)), get(ref(db, DB_NOT2))]));
+        const all1 = snap1.val() || {};
+        const all2 = snap2.val() || {};
+        const hasMsg = (v) => v && v.message && String(v.message).trim();
+        const dates = Array.from(new Set([
+          ...Object.keys(all1).filter((k) => hasMsg(all1[k])),
+          ...Object.keys(all2).filter((k) => hasMsg(all2[k]))
+        ])).sort((a, b) => b.localeCompare(a));
+
+        if (dates.length === 0) {
+          box.textContent = "등록된 테스트 공지 이력이 없습니다.";
+          return;
+        }
+
+        box.innerHTML = dates.map((dKey) => {
+          const item1 = all1[dKey];
+          const item2 = all2[dKey];
+          const b1 = hasMsg(item1) ? `<div class="history-item-body"><strong>[${escapeHtml(item1.tag || "활동공지")}]</strong> ${escapeHtml(String(item1.message).trim())}</div>` : "";
+          const b2 = hasMsg(item2) ? `<div class="history-item-body" style="margin-top:6px; color:#1e3a8a;"><strong>[2차 · ${escapeHtml(item2.tag || "2차공지")}]</strong> ${escapeHtml(String(item2.message).trim())}</div>` : "";
+          return `<div class="history-item"><div class="history-item-head">${escapeHtml(dKey)}</div>${b1}${b2}</div>`;
+        }).join("");
+      } catch (err) {
+        box.textContent = "불러오기 오류: " + err.message;
+      }
+    });
+
+    document.getElementById("closeHistoryBtn").addEventListener("click", () => {
+      document.getElementById("historyModal").style.display = "none";
+    });
+
+    startLiveClock();
+    initUI();
+    openEntryModal("student");
   </script>
 </body>
 </html>

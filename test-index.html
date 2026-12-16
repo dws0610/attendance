@@ -118,17 +118,8 @@
       font-weight: 800;
     }
 
-    .gate-notice.open {
-      background: #ecfdf5;
-      border: 1.5px solid #10b981;
-      color: #047857;
-    }
-
-    .gate-notice.closed {
-      background: #fef2f2;
-      border: 1.5px solid #ef4444;
-      color: #b91c1c;
-    }
+    .gate-notice.open { background: #ecfdf5; border: 1.5px solid #10b981; color: #047857; }
+    .gate-notice.closed { background: #fef2f2; border: 1.5px solid #ef4444; color: #b91c1c; }
 
     .summary-grid {
       display: grid;
@@ -369,7 +360,7 @@
 </head>
 <body>
   <div class="test-ribbon">
-    <span>🧪 [테스트] 교사 시작 전 학생 출석 차단</span>
+    <span>🧪 [테스트] 학생 출석체크 · TEST DB 분리됨</span>
     <div style="display:flex; gap:6px;">
       <button type="button" class="pill-btn" id="seedTestNoticeBtn">테스트 중요공지 넣기</button>
       <button type="button" class="pill-btn danger" id="clearTestDataBtn">테스트 기록 비우기</button>
@@ -412,7 +403,7 @@
 
     <div class="my-status-card" id="myStatusCard">
       <span id="myStatusText"></span>
-      <button type="button" class="pill-btn" id="reopenNoticeBtn">중요 공지 보기</button>
+      <button type="button" class="pill-btn" id="reopenNoticeBtn">공지 보기</button>
     </div>
 
     <div class="toast-box" id="toastBox"></div>
@@ -436,9 +427,10 @@
     </div>
   </div>
 
+  <!-- 로그인 팝업 -->
   <div class="modal-backdrop" id="entryLoginModal">
     <div class="modal-card">
-      <h3 style="margin:0 0 12px 0; font-size:18px; font-weight:800;">출석체크 로그인</h3>
+      <h3 style="margin:0 0 12px 0; font-size:18px; font-weight:800;">[테스트] 출석체크 로그인</h3>
       <div class="role-tabs">
         <button type="button" class="role-tab-btn active" id="tabStudentBtn">학생 로그인</button>
         <button type="button" class="role-tab-btn" id="tabTeacherBtn">교사 로그인</button>
@@ -482,6 +474,7 @@
     </div>
   </div>
 
+  <!-- 중요 공지사항 이해·동의 확인 팝업 -->
   <div class="modal-backdrop" id="importantNoticeModal">
     <div class="modal-card">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
@@ -500,6 +493,7 @@
     </div>
   </div>
 
+  <!-- 일반 활동 공지 팝업 (5초 자동 닫힘) -->
   <div class="modal-backdrop" id="activityNoticeModal">
     <div class="modal-card">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
@@ -516,6 +510,7 @@
     </div>
   </div>
 
+  <!-- 공지 이력 모달 -->
   <div class="modal-backdrop" id="historyModal">
     <div class="modal-card">
       <h3 style="margin:0 0 12px 0; font-size:18px; font-weight:800;">[테스트] 날짜별 공지 이력</h3>
@@ -529,7 +524,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import { getDatabase, ref, set, push, remove, get, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
-    import { FIREBASE_CONFIG, ADMIN_PIN, SUPER_ADMIN, ROSTER_STUDENTS, ADMIN_LIST } from "./firebase-config.js?v=14";
+    import { FIREBASE_CONFIG, ADMIN_PIN, SUPER_ADMIN, ROSTER_STUDENTS, ADMIN_LIST } from "./firebase-config.js?v=20";
 
     const app = initializeApp(FIREBASE_CONFIG);
     const db = getDatabase(app);
@@ -562,6 +557,10 @@
     const pad = (n) => String(n).padStart(2, "0");
     const getDateStr = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
     const getTimeStr = (d = new Date()) => `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+
+    function safeSetSession(key, val) {
+      try { sessionStorage.setItem(key, val); } catch {}
+    }
 
     function escapeHtml(str) {
       return String(str ?? "")
@@ -949,34 +948,36 @@
     });
 
     document.getElementById("submitTeacherLoginBtn").addEventListener("click", () => {
-      const clsInput = document.getElementById("admClassInput").value.trim();
+      const clsInput = document.getElementById("admClassInput").value.replace(/\s+/g, "").trim();
       const nameInput = document.getElementById("admNameInput").value.replace(/\s+/g, "").trim();
       const pinInput = document.getElementById("admPinInput").value.trim();
       const errBox = document.getElementById("admLoginErr");
 
-      const superName = String(SUPER_ADMIN?.name || "admin").replace(/\s+/g, "").trim();
+      const superName = String(SUPER_ADMIN?.name || "admin").replace(/\s+/g, "").trim().toLowerCase();
       const superPin = String(SUPER_ADMIN?.pin || "1111").trim();
 
-      if (nameInput === superName && pinInput === superPin) {
-        sessionStorage.setItem("test_att_admin_auth", "true");
-        sessionStorage.setItem("test_att_admin_role", "super");
-        sessionStorage.setItem("test_att_admin_user", "admin");
-        sessionStorage.setItem("test_att_admin_class", "");
+      if (nameInput.toLowerCase() === superName && pinInput === superPin) {
+        safeSetSession("test_att_admin_auth", "true");
+        safeSetSession("test_att_admin_role", "super");
+        safeSetSession("test_att_admin_user", "admin");
+        safeSetSession("test_att_admin_class", "");
         window.location.href = "./test-admin.html";
         return;
       }
 
-      if (pinInput !== String(ADMIN_PIN).trim()) {
+      if (pinInput !== String(ADMIN_PIN || "").trim()) {
         errBox.textContent = "PIN 번호가 일치하지 않습니다.";
         errBox.style.display = "block";
         return;
       }
 
-      const matched = ADMIN_LIST.find((item) => {
-        const rowCls = String(item.classRaw || "").trim();
+      const list = Array.isArray(ADMIN_LIST) ? ADMIN_LIST : [];
+      const matched = list.find((item) => {
+        const rowCls = String(item.classRaw || "").replace(/\s+/g, "").trim();
         const rowName = String(item.name || "").replace(/\s+/g, "").trim();
         const normCls = /^\d{3}$/.test(rowCls) ? String(parseInt(rowCls.slice(1), 10)) : rowCls;
-        return (clsInput === rowCls || clsInput === normCls) && nameInput === rowName;
+        const clsMatch = !clsInput || clsInput === rowCls || clsInput === normCls;
+        return clsMatch && nameInput === rowName;
       });
 
       if (!matched) {
@@ -985,10 +986,10 @@
         return;
       }
 
-      sessionStorage.setItem("test_att_admin_auth", "true");
-      sessionStorage.setItem("test_att_admin_role", "teacher");
-      sessionStorage.setItem("test_att_admin_user", `${matched.classRaw} ${matched.name}`);
-      sessionStorage.setItem("test_att_admin_class", matched.classRaw);
+      safeSetSession("test_att_admin_auth", "true");
+      safeSetSession("test_att_admin_role", "teacher");
+      safeSetSession("test_att_admin_user", `${matched.classRaw} ${matched.name}`);
+      safeSetSession("test_att_admin_class", matched.classRaw);
       window.location.href = "./test-admin.html";
     });
 
@@ -1085,14 +1086,39 @@
           return;
         }
 
-        box.innerHTML = dates.map((dKey) => {
+        const renderDateDetail = (dKey) => {
           const item1 = all1[dKey];
           const item2 = all2[dKey];
-          const b1 = hasMsg(item1) ? `<div class="history-item-body"><strong>[${escapeHtml(item1.tag || "활동공지")}]</strong> ${escapeHtml(String(item1.message).trim())}</div>` : "";
+          const b1 = hasMsg(item1)
+            ? `<div class="history-item-body"><strong>[${escapeHtml(item1.tag || "활동공지")}]</strong> ${escapeHtml(String(item1.message).trim())}</div>`
+            : "";
           const tag2 = item2?.tag && item2.tag !== "2차공지" ? item2.tag : "[중요]";
-          const b2 = hasMsg(item2) ? `<div class="history-item-body" style="margin-top:6px; color:#1e3a8a;"><strong>${escapeHtml(tag2)}</strong> ${escapeHtml(String(item2.message).trim())}</div>` : "";
-          return `<div class="history-item"><div class="history-item-head">${escapeHtml(dKey)}</div>${b1}${b2}</div>`;
-        }).join("");
+          const b2 = hasMsg(item2)
+            ? `<div class="history-item-body" style="margin-top:8px; color:#1e3a8a;"><strong>${escapeHtml(tag2)}</strong> ${escapeHtml(String(item2.message).trim())}</div>`
+            : "";
+
+          return `
+            <div style="margin-bottom:10px; display:flex; gap:6px; flex-wrap:wrap;">
+              ${dates.map((dk) => `<button type="button" class="pill-btn ${dk === dKey ? "primary" : ""}" data-hist-date="${escapeHtml(dk)}">${escapeHtml(dk)}</button>`).join("")}
+            </div>
+            <div class="history-item">
+              <div class="history-item-head">${escapeHtml(dKey)} 공지사항</div>
+              ${b1 || b2 ? `${b1}${b2}` : `<div style="color:var(--muted);">해당 날짜 공지 없음</div>`}
+            </div>
+          `;
+        };
+
+        const bindDateButtons = () => {
+          box.querySelectorAll("button[data-hist-date]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              box.innerHTML = renderDateDetail(btn.dataset.histDate);
+              bindDateButtons();
+            });
+          });
+        };
+
+        box.innerHTML = renderDateDetail(dates[0]);
+        bindDateButtons();
       } catch (err) {
         box.textContent = "불러오기 오류: " + err.message;
       }

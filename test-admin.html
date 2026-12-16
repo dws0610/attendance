@@ -495,7 +495,7 @@
 </head>
 <body>
   <div class="test-ribbon">
-    <span>🧪 [테스트] 공지별 수정·삭제 버튼 & 날짜 클릭 시 해당 공지 조회</span>
+    <span>🧪 [테스트] 교사모드 전체 수정 버전</span>
     <a href="./admin.html" style="font-size:12px; font-weight:800; color:#92400e; text-decoration:none;">실제 교사모드 →</a>
   </div>
 
@@ -685,7 +685,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import { getDatabase, ref, set, remove, get, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
-    import { FIREBASE_CONFIG, ADMIN_PIN, SUPER_ADMIN, ROSTER_STUDENTS, ADMIN_LIST } from "./firebase-config.js?v=15";
+    import { FIREBASE_CONFIG, ADMIN_PIN, SUPER_ADMIN, ROSTER_STUDENTS, ADMIN_LIST } from "./firebase-config.js?v=16";
 
     const app = initializeApp(FIREBASE_CONFIG);
     const db = getDatabase(app);
@@ -1014,28 +1014,21 @@
         `출석 ${counts.출석} · 지각 ${counts.지각} · 결석 ${counts.결석} · 조퇴 ${counts.조퇴}`;
     }
 
-function resetNoticeInputsForDateSwitch(dateStr) {
+    function subscribeDateAndNotices(dateStr, focusTarget = null) {
+      clearSubscriptions();
+      document.getElementById("selectedDateInput").value = dateStr;
       document.getElementById("noticeDateLabel").textContent = `📢 ${dateStr} 테스트 활동 공지사항`;
       document.getElementById("notice2DateLabel").textContent = `📌 ${dateStr} 테스트 중요 공지사항`;
 
-      const ta1 = document.getElementById("noticeTextarea");
-      const ta2 = document.getElementById("notice2Textarea");
-      ta1.value = "";
-      ta2.value = "";
-
+      // 날짜 변경 시 이전 공지 내용·태그·상태 문구 즉시 초기화
+      document.getElementById("noticeTextarea").value = "";
+      document.getElementById("notice2Textarea").value = "";
       document.getElementById("noticeTagSelect").value = "활동공지";
       document.getElementById("notice2TagSelect").value = "[중요]";
       document.getElementById("noticeSavedStatus").textContent = "불러오는 중...";
       document.getElementById("notice2SavedStatus").textContent = "불러오는 중...";
-
       ackRawList = [];
       renderGroupedAckPanel();
-    }
-
-    function subscribeDateAndNotices(dateStr, focusTarget = null) {
-      clearSubscriptions();
-      document.getElementById("selectedDateInput").value = dateStr;
-      resetNoticeInputsForDateSwitch(dateStr);
 
       const subscribedDate = dateStr;
 
@@ -1060,11 +1053,7 @@ function resetNoticeInputsForDateSwitch(dateStr) {
         if (focusTarget === "not1" || document.activeElement !== textarea) {
           textarea.value = hasMsg ? String(data.message) : "";
         }
-        if (hasMsg && data.tag) {
-          document.getElementById("noticeTagSelect").value = data.tag;
-        } else {
-          document.getElementById("noticeTagSelect").value = "활동공지";
-        }
+        document.getElementById("noticeTagSelect").value = (hasMsg && data.tag) ? data.tag : "활동공지";
         document.getElementById("noticeSavedStatus").textContent = hasMsg
           ? `게시 중 (${data.updatedBy || data.author || "교사"} · ${data.updatedAt || ""})`
           : "등록된 테스트 공지 없음";
@@ -1099,26 +1088,6 @@ function resetNoticeInputsForDateSwitch(dateStr) {
 
       unsubs.push(onValue(ref(db, `${DB_ACK}/${subscribedDate}`), (snap) => {
         if (getActiveDateStr() !== subscribedDate) return;
-        ackRawList = Object.values(snap.val() || {});
-        renderGroupedAckPanel();
-      }));
-    }
-        const sel2 = document.getElementById("notice2TagSelect");
-        if (data2?.tag && Array.from(sel2.options).some((o) => o.value === data2.tag)) {
-          sel2.value = data2.tag;
-        } else {
-          sel2.value = "[중요]";
-        }
-        document.getElementById("notice2SavedStatus").textContent = data2?.message
-          ? `게시 중 (${data2.updatedBy || "admin"} · ${data2.updatedAt || ""})`
-          : "등록된 중요 공지 없음";
-        if (focusTarget === "not2" && isSuperAdmin()) {
-          textarea2.focus();
-          textarea2.scrollIntoView({ behavior: "smooth", block: "center" });
-        }
-      }));
-
-      unsubs.push(onValue(ref(db, `${DB_ACK}/${dateStr}`), (snap) => {
         ackRawList = Object.values(snap.val() || {});
         renderGroupedAckPanel();
       }));

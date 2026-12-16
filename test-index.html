@@ -376,7 +376,7 @@
 </head>
 <body>
   <div class="test-ribbon">
-    <span>🧪 [테스트] 실제 화면 동일 흐름 · 테스트 DB 분리됨</span>
+    <span>🧪 [테스트] 교사 공지 등록 시 5초 팝업 자동 표시·삭제</span>
     <div style="display:flex; gap:6px;">
       <button type="button" class="pill-btn" id="seedTestNoticeBtn">테스트 공지 넣기</button>
       <button type="button" class="pill-btn danger" id="clearTestDataBtn">테스트 기록 비우기</button>
@@ -488,18 +488,18 @@
     </div>
   </div>
 
-  <!-- 공지사항 팝업 (약 5초 확인 안내 + 진동/알림음) -->
+  <!-- 교사 공지사항 팝업 (5초 뒤 자동 삭제) -->
   <div class="modal-backdrop" id="noticePopupModal">
     <div class="modal-card">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-        <h3 style="margin:0; font-size:18px; font-weight:800;">📢 오늘의 활동 공지</h3>
-        <span id="noticeCountdownBadge" style="font-size:12px; font-weight:800; color:#b45309; background:#fef3c7; padding:3px 9px; border-radius:999px;">5초 안내</span>
+        <h3 style="margin:0; font-size:18px; font-weight:800;">📢 활동 공지 안내</h3>
+        <span id="noticeCountdownBadge" style="font-size:12px; font-weight:800; color:#b45309; background:#fef3c7; padding:3px 9px; border-radius:999px;">5초 후 자동 삭제</span>
       </div>
       <div id="noticeDoneTimeBanner" style="font-size:13px; font-weight:800; color:#047857; margin-top:8px;"></div>
 
-      <div style="margin-top:10px;">
+      <div id="popPrimaryWrap" style="margin-top:10px;">
         <span class="notice-tag" id="popNoticeTag">활동공지</span>
-        <div class="popup-notice-box" id="popNoticeBody">오늘 등록된 활동 공지사항이 없습니다.</div>
+        <div class="popup-notice-box" id="popNoticeBody"></div>
       </div>
 
       <div id="popSecondaryWrap" style="display:none; margin-top:12px;">
@@ -508,7 +508,7 @@
       </div>
 
       <div style="font-size:12px; color:var(--muted); margin-top:10px; text-align:center;">
-        공지 내용을 꼭 확인해 주세요. (5초 후 자동으로 닫힙니다)
+        안내 팝업은 5초 후 자동으로 닫힙니다.
       </div>
 
       <div class="modal-actions">
@@ -531,7 +531,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import { getDatabase, ref, set, push, remove, get, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
-    import { FIREBASE_CONFIG, ADMIN_PIN, SUPER_ADMIN, ROSTER_STUDENTS, ADMIN_LIST } from "./firebase-config.js?v=7";
+    import { FIREBASE_CONFIG, ADMIN_PIN, SUPER_ADMIN, ROSTER_STUDENTS, ADMIN_LIST } from "./firebase-config.js?v=8";
 
     const app = initializeApp(FIREBASE_CONFIG);
     const db = getDatabase(app);
@@ -548,6 +548,8 @@
     let isSubmitting = false;
 
     let currentSubscribedDate = null;
+    let isFirstNoticeLoad = true;
+    let lastShownNoticeKey = "";
     let unsubs = [];
     let todayAttendanceMap = {};
     let todayNoticeData = null;
@@ -627,11 +629,108 @@
       }
     }
 
+    function renderNoticePopupContent(doneMessage = "") {
+      document.getElementById("noticeDoneTimeBanner").textContent = doneMessage;
+
+      const priWrap = document.getElementById("popPrimaryWrap");
+      if (todayNoticeData) {
+        document.getElementById("popNoticeTag").textContent = todayNoticeData.tag || "활동공지";
+        document.getElementById("popNoticeBody").textContent = String(todayNoticeData.message).trim();
+        priWrap.style.display = "block";
+      } else {
+        priWrap.style.display = "none";
+      }
+
+      const secWrap = document.getElementById("popSecondaryWrap");
+      if (todayNotice2Data) {
+        document.getElementById("popNotice2Tag").textContent = todayNotice2Data.tag || "2차공지";
+        document.getElementById("popNotice2Body").textContent = String(todayNotice2Data.message).trim();
+        secWrap.style.display = "block";
+      } else {
+        secWrap.style.display = "none";
+      }
+    }
+
+    function stopNoticeTimers() {
+      if (noticeAutoCloseTimer) { clearTimeout(noticeAutoCloseTimer); noticeAutoCloseTimer = null; }
+      if (noticeCountdownInterval) { clearInterval(noticeCountdownInterval); noticeCountdownInterval = null; }
+    }
+
+    function openNoticePopup(doneMessage = "") {
+      if (!todayNoticeData && !todayNotice2Data) return;
+      stopNoticeTimers();
+      renderNoticePopupContent(doneMessage);
+
+      let left = 5;
+      const badge = document.getElementById("noticeCountdownBadge");
+      badge.textContent = `${left}초 후 자동 삭제`;
+      document.getElementById("noticePopupModal").style.display = "flex";
+      playAlertCue();
+
+      noticeCountdownInterval = setInterval(() => {
+        left -= 1;
+        if (left > 0) badge.textContent = `${left}초 후 자동 삭제`;
+      }, 1000);
+
+      // 5초 뒤 팝업 자동 삭제(숨김 처리)
+      noticeAutoCloseTimer = setTimeout(() => {
+        closeNoticePopup(false);
+      }, 5000);
+    }
+
+    function checkAndTriggerTeacherNoticePopup() {
+      if (!todayNoticeData && !todayNotice2Data) return;
+      const sig = JSON.stringify({
+        n1: todayNoticeData ? `${todayNoticeData.tag || ""}|${todayNoticeData.message}|${todayNoticeData.updatedAt || ""}` : "",
+        n2: todayNotice2Data ? `${todayNotice2Data.tag || ""}|${todayNotice2Data.message}|${todayNotice2Data.updatedAt || ""}` : ""
+      });
+
+      if (isFirstNoticeLoad) {
+        lastShownNoticeKey = sig;
+        return;
+      }
+
+      if (sig && sig !== lastShownNoticeKey) {
+        lastShownNoticeKey = sig;
+        openNoticePopup("📢 교사가 새 공지를 안내했습니다.");
+      }
+    }
+
+    async function closeNoticePopup(recordAck = true) {
+      stopNoticeTimers();
+      document.getElementById("noticePopupModal").style.display = "none";
+      if (recordAck && lastCheckedStudent && (todayNoticeData || todayNotice2Data)) {
+        const now = new Date();
+        const dateStr = getDateStr(now);
+        const timeStr = getTimeStr(now);
+        const who = formatStudentCode(lastCheckedStudent.grade, lastCheckedStudent.classNo, lastCheckedStudent.num, lastCheckedStudent.name);
+        push(ref(db, `${DB_ACK}/${dateStr}`), { who, time: timeStr, updatedAt: `${dateStr} ${timeStr}` }).catch(() => {});
+      }
+    }
+
+    document.getElementById("closeNoticePopupBtn").addEventListener("click", () => closeNoticePopup(true));
+    document.getElementById("reopenNoticeBtn").addEventListener("click", () => {
+      if (!todayNoticeData && !todayNotice2Data) {
+        return showToast("현재 등록된 공지사항이 없습니다.", false);
+      }
+      openNoticePopup("오늘 안내된 공지사항");
+    });
+
     function subscribeTodayRealtime(dateStr) {
       if (currentSubscribedDate === dateStr) return;
       for (const fn of unsubs) { if (typeof fn === "function") fn(); }
       unsubs = [];
       currentSubscribedDate = dateStr;
+      isFirstNoticeLoad = true;
+
+      let loaded1 = false;
+      let loaded2 = false;
+      const tryMarkReady = () => {
+        if (loaded1 && loaded2) {
+          checkAndTriggerTeacherNoticePopup();
+          isFirstNoticeLoad = false;
+        }
+      };
 
       unsubs.push(onValue(ref(db, `${DB_ATT}/${dateStr}`), (snap) => {
         todayAttendanceMap = snap.val() || {};
@@ -642,11 +741,23 @@
       unsubs.push(onValue(ref(db, `${DB_NOT}/${dateStr}`), (snap) => {
         const v = snap.val();
         todayNoticeData = (v && v.message && String(v.message).trim()) ? v : null;
+        if (!loaded1) {
+          loaded1 = true;
+          tryMarkReady();
+        } else {
+          checkAndTriggerTeacherNoticePopup();
+        }
       }));
 
       unsubs.push(onValue(ref(db, `${DB_NOT2}/${dateStr}`), (snap) => {
         const v = snap.val();
         todayNotice2Data = (v && v.message && String(v.message).trim()) ? v : null;
+        if (!loaded2) {
+          loaded2 = true;
+          tryMarkReady();
+        } else {
+          checkAndTriggerTeacherNoticePopup();
+        }
       }));
     }
 
@@ -743,67 +854,6 @@
       document.getElementById("studentConfirmModal").style.display = "flex";
     }
 
-    function stopNoticeTimers() {
-      if (noticeAutoCloseTimer) { clearTimeout(noticeAutoCloseTimer); noticeAutoCloseTimer = null; }
-      if (noticeCountdownInterval) { clearInterval(noticeCountdownInterval); noticeCountdownInterval = null; }
-    }
-
-    function openNoticePopup(doneMessage = "") {
-      stopNoticeTimers();
-      const dateStr = getDateStr();
-      document.getElementById("noticeDoneTimeBanner").textContent = doneMessage;
-
-      if (todayNoticeData) {
-        document.getElementById("popNoticeTag").textContent = todayNoticeData.tag || "활동공지";
-        document.getElementById("popNoticeBody").textContent = String(todayNoticeData.message).trim();
-      } else {
-        document.getElementById("popNoticeTag").textContent = "활동공지";
-        document.getElementById("popNoticeBody").textContent = `${dateStr} 등록된 활동 공지사항이 없습니다.`;
-      }
-
-      const secWrap = document.getElementById("popSecondaryWrap");
-      if (todayNotice2Data) {
-        document.getElementById("popNotice2Tag").textContent = todayNotice2Data.tag || "2차공지";
-        document.getElementById("popNotice2Body").textContent = String(todayNotice2Data.message).trim();
-        secWrap.style.display = "block";
-      } else {
-        secWrap.style.display = "none";
-      }
-
-      let left = 5;
-      const badge = document.getElementById("noticeCountdownBadge");
-      badge.textContent = `${left}초 안내`;
-      document.getElementById("noticePopupModal").style.display = "flex";
-      playAlertCue();
-
-      noticeCountdownInterval = setInterval(() => {
-        left -= 1;
-        if (left > 0) badge.textContent = `${left}초 안내`;
-      }, 1000);
-
-      noticeAutoCloseTimer = setTimeout(() => closeNoticePopup(false), 5000);
-    }
-
-    async function closeNoticePopup(recordAck = true) {
-      stopNoticeTimers();
-      document.getElementById("noticePopupModal").style.display = "none";
-      if (recordAck && lastCheckedStudent && (todayNoticeData || todayNotice2Data)) {
-        const now = new Date();
-        const dateStr = getDateStr(now);
-        const timeStr = getTimeStr(now);
-        const who = formatStudentCode(lastCheckedStudent.grade, lastCheckedStudent.classNo, lastCheckedStudent.num, lastCheckedStudent.name);
-        push(ref(db, `${DB_ACK}/${dateStr}`), { who, time: timeStr, updatedAt: `${dateStr} ${timeStr}` }).catch(() => {});
-      }
-    }
-
-    document.getElementById("closeNoticePopupBtn").addEventListener("click", () => closeNoticePopup(true));
-    document.getElementById("reopenNoticeBtn").addEventListener("click", () => {
-      const key = makeStudentKey(lastCheckedStudent.grade, lastCheckedStudent.classNo, lastCheckedStudent.num, lastCheckedStudent.name);
-      const rec = todayAttendanceMap[key];
-      const code = formatStudentCode(lastCheckedStudent.grade, lastCheckedStudent.classNo, lastCheckedStudent.num, lastCheckedStudent.name);
-      openNoticePopup(`✓ ${code} · 출석 시각 ${rec?.time || ""}`);
-    });
-
     document.getElementById("cancelConfirmBtn").addEventListener("click", () => {
       candidateStudent = null;
       document.getElementById("studentConfirmModal").style.display = "none";
@@ -838,9 +888,8 @@
         lastCheckedStudent = { ...stu };
         candidateStudent = null;
         document.getElementById("studentConfirmModal").style.display = "none";
-        showToast(`${code} 테스트 출석 완료 (${timeStr})`, false);
+        showToast(`${code} 출석 완료 (${timeStr})`, false);
         refreshMyStatusBanner();
-        openNoticePopup(`✓ ${code} · ${timeStr} 출석 완료`);
       } catch (err) {
         showToast("출석 저장 오류: " + err.message, true);
         btn.disabled = false;
@@ -948,10 +997,14 @@
     });
 
     document.getElementById("seedTestNoticeBtn").addEventListener("click", async () => {
-      const dStr = getDateStr();
+      const now = new Date();
+      const dStr = getDateStr(now);
+      const tStr = getTimeStr(now);
       await set(ref(db, `${DB_NOT}/${dStr}`), {
-        tag: "테스트공지",
-        message: "[테스트] 활동 안내입니다. 5초 뒤 자동으로 닫히거나 확인 완료를 눌러주세요."
+        date: dStr,
+        tag: "활동공지",
+        message: "[테스트] 활동 안내입니다. 5초 후 팝업이 자동으로 사라집니다.",
+        updatedAt: `${dStr} ${tStr}`
       });
       showToast(`${dStr} 테스트 공지를 등록했습니다.`, false);
     });
@@ -965,7 +1018,8 @@
         remove(ref(db, `${DB_ACK}/${dStr}`))
       ]);
       lastCheckedStudent = null;
-      refreshBanner();
+      lastShownNoticeKey = "";
+      refreshMyStatusBanner();
       showToast(`${dStr} 테스트 데이터를 비웠습니다.`, false);
     });
 

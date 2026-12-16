@@ -133,7 +133,7 @@
     .my-status-card {
       display: none;
       margin-bottom: 12px;
-      padding: 12px 14px;
+      padding: 13px 15px;
       border-radius: 14px;
       background: var(--ok-bg);
       border: 1.5px solid var(--ok-bd);
@@ -206,23 +206,22 @@
       border-color: var(--dark);
     }
 
-    .student-btn {
+    /* 학생 목록은 조회 전용(다른 학생 기록 수정 불가) */
+    .student-item {
       min-height: 74px;
       padding: 9px 10px;
       background: #fff;
       color: var(--text);
       border: 1.5px solid var(--line);
       border-radius: 14px;
-      cursor: pointer;
       text-align: center;
       line-height: 1.3;
-      transition: transform 0.12s ease, border-color 0.12s ease;
+      user-select: none;
     }
 
-    .student-btn:hover { border-color: #94a3b8; transform: translateY(-1px); }
-    .student-btn .stu-num { display: block; font-size: 12px; font-weight: 600; color: var(--muted); }
-    .student-btn .stu-nm { display: block; font-size: 15px; font-weight: 800; margin-top: 1px; }
-    .student-btn .stu-st {
+    .student-item .stu-num { display: block; font-size: 12px; font-weight: 600; color: var(--muted); }
+    .student-item .stu-nm { display: block; font-size: 15px; font-weight: 800; margin-top: 1px; }
+    .student-item .stu-st {
       display: inline-block;
       margin-top: 5px;
       font-size: 11px;
@@ -232,7 +231,7 @@
       background: #f1f5f9;
       color: #64748b;
     }
-    .student-btn .stu-tm {
+    .student-item .stu-tm {
       display: block;
       margin-top: 3px;
       font-size: 11px;
@@ -240,20 +239,20 @@
       opacity: 0.9;
     }
 
-    .student-btn.status-출석 { background: #ecfdf5; border-color: #10b981; color: #065f46; }
-    .student-btn.status-출석 .stu-st { background: #10b981; color: #fff; }
-    .student-btn.status-지각 { background: #fefce8; border-color: #eab308; color: #854d0e; }
-    .student-btn.status-지각 .stu-st { background: #eab308; color: #fff; }
-    .student-btn.status-결석 { background: #fef2f2; border-color: #ef4444; color: #991b1b; }
-    .student-btn.status-결석 .stu-st { background: #ef4444; color: #fff; }
-    .student-btn.status-조퇴 { background: #f1f5f9; border-color: #64748b; color: #1e293b; }
-    .student-btn.status-조퇴 .stu-st { background: #64748b; color: #fff; }
+    .student-item.status-출석 { background: #ecfdf5; border-color: #10b981; color: #065f46; }
+    .student-item.status-출석 .stu-st { background: #10b981; color: #fff; }
+    .student-item.status-지각 { background: #fefce8; border-color: #eab308; color: #854d0e; }
+    .student-item.status-지각 .stu-st { background: #eab308; color: #fff; }
+    .student-item.status-결석 { background: #fef2f2; border-color: #ef4444; color: #991b1b; }
+    .student-item.status-결석 .stu-st { background: #ef4444; color: #fff; }
+    .student-item.status-조퇴 { background: #f1f5f9; border-color: #64748b; color: #1e293b; }
+    .student-item.status-조퇴 .stu-st { background: #64748b; color: #fff; }
 
     .modal-backdrop {
       display: none;
       position: fixed;
       inset: 0;
-      background: rgba(15, 23, 42, 0.62);
+      background: rgba(15, 23, 42, 0.65);
       backdrop-filter: blur(2px);
       align-items: center;
       justify-content: center;
@@ -303,27 +302,6 @@
       background: var(--err-bg);
       color: var(--err-tx);
       border: 1px solid #fecaca;
-    }
-
-    .confirm-box {
-      background: #f8fafc;
-      border: 1.5px solid #cbd5e1;
-      border-radius: 16px;
-      padding: 18px 14px;
-      text-align: center;
-      margin: 10px 0 14px;
-    }
-
-    .confirm-id { font-size: 22px; font-weight: 900; color: var(--primary); }
-    .confirm-q { font-size: 16px; font-weight: 800; margin-top: 4px; }
-    .confirm-time {
-      margin-top: 10px;
-      padding: 8px 10px;
-      border-radius: 10px;
-      background: #eff6ff;
-      color: #1d4ed8;
-      font-size: 13px;
-      font-weight: 800;
     }
 
     .notice-tag {
@@ -376,7 +354,7 @@
 </head>
 <body>
   <div class="test-ribbon">
-    <span>🧪 [테스트] 교사 공지 등록 시 5초 팝업 자동 표시·삭제</span>
+    <span>🧪 [테스트] 로그인 즉시 출석 · 타인 출결 수정 잠금</span>
     <div style="display:flex; gap:6px;">
       <button type="button" class="pill-btn" id="seedTestNoticeBtn">테스트 공지 넣기</button>
       <button type="button" class="pill-btn danger" id="clearTestDataBtn">테스트 기록 비우기</button>
@@ -388,7 +366,7 @@
       <h2 class="brand-title">[테스트] 출석체크</h2>
       <div class="top-actions">
         <button type="button" class="pill-btn warn" id="openHistoryBtn">공지 이력</button>
-        <button type="button" class="pill-btn primary" id="openLoginBtn">로그인</button>
+        <button type="button" class="pill-btn primary" id="openLoginBtn">출석 로그인</button>
         <a href="./index.html" class="pill-btn" style="text-decoration:none;">실제 화면</a>
       </div>
     </div>
@@ -417,38 +395,40 @@
 
     <div class="section-block">
       <div class="section-title">
-        <span>번호 및 이름</span>
+        <span>출결 현황 (조회 전용)</span>
         <span id="classLiveSummary" style="font-size:12px; color:var(--primary);"></span>
       </div>
       <div class="student-grid" id="studentGrid"></div>
     </div>
   </div>
 
-  <!-- 접속/로그인 팝업 (교사 / 학생 선택) -->
+  <!-- 접속/로그인 팝업 (학생 로그인에는 닫기 버튼 없음 → 로그인 시 즉시 출석) -->
   <div class="modal-backdrop" id="entryLoginModal">
     <div class="modal-card">
-      <h3 style="margin:0 0 12px 0; font-size:18px; font-weight:800;">[테스트] 출석체크 로그인</h3>
+      <h3 style="margin:0 0 12px 0; font-size:18px; font-weight:800;">출석체크 로그인</h3>
       <div class="role-tabs">
         <button type="button" class="role-tab-btn active" id="tabStudentBtn">학생 로그인</button>
         <button type="button" class="role-tab-btn" id="tabTeacherBtn">교사 로그인</button>
       </div>
 
+      <!-- 학생 로그인 폼: 닫기 버튼 없음, 제출 시 즉시 출석 -->
       <div id="studentLoginForm">
         <div class="modal-field">
           <label>학번 (예: 30101 또는 30901)</label>
-          <input type="text" id="stuCodeInput" placeholder="학번 5자리 입력">
+          <input type="text" id="stuCodeInput" placeholder="학번 입력">
         </div>
         <div class="modal-field">
           <label>이름</label>
           <input type="text" id="stuNameInput" placeholder="이름 입력">
         </div>
+        <div style="font-size:12px; color:var(--muted);">입력 후 버튼을 누르면 현재 시각으로 즉시 출석 처리됩니다.</div>
         <div class="modal-err" id="stuLoginErr"></div>
         <div class="modal-actions">
-          <button type="button" style="background:#f1f5f9; color:#334155;" id="closeEntryBtn">닫기</button>
-          <button type="button" style="background:#2563eb; color:#fff;" id="submitStudentLoginBtn">다음 (본인 확인)</button>
+          <button type="button" style="background:#2563eb; color:#fff;" id="submitStudentLoginBtn">로그인 및 바로 출석</button>
         </div>
       </div>
 
+      <!-- 교사 로그인 폼 -->
       <div id="teacherLoginForm" style="display:none;">
         <div class="modal-field">
           <label>반 (예: 309 또는 9)</label>
@@ -464,26 +444,9 @@
         </div>
         <div class="modal-err" id="admLoginErr"></div>
         <div class="modal-actions">
-          <button type="button" style="background:#f1f5f9; color:#334155;" id="closeEntryBtn2">닫기</button>
+          <button type="button" style="background:#f1f5f9; color:#334155;" id="closeTeacherTabBtn">학생 탭으로</button>
           <button type="button" style="background:#0f172a; color:#fff;" id="submitTeacherLoginBtn">교사모드 입장</button>
         </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- 학생 본인 확인 + 출석 시각 안내 팝업 -->
-  <div class="modal-backdrop" id="studentConfirmModal">
-    <div class="modal-card">
-      <h3 style="margin:0; font-size:18px; font-weight:800;">출석 본인 확인</h3>
-      <div class="confirm-box">
-        <div class="confirm-id" id="confirmCodeText">30101 김가온</div>
-        <div class="confirm-q">본인이 맞습니까?</div>
-        <div class="confirm-time" id="confirmCheckTimeText">현재 00시 00분에 출석합니다.</div>
-        <div id="confirmPrevStatusText" style="font-size:12px; color:var(--muted); margin-top:8px;"></div>
-      </div>
-      <div class="modal-actions">
-        <button type="button" style="background:#f1f5f9; color:#334155;" id="cancelConfirmBtn">아니오</button>
-        <button type="button" style="background:#2563eb; color:#fff;" id="confirmAttendBtn">예, 출석합니다</button>
       </div>
     </div>
   </div>
@@ -531,7 +494,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import { getDatabase, ref, set, push, remove, get, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
-    import { FIREBASE_CONFIG, ADMIN_PIN, SUPER_ADMIN, ROSTER_STUDENTS, ADMIN_LIST } from "./firebase-config.js?v=8";
+    import { FIREBASE_CONFIG, ADMIN_PIN, SUPER_ADMIN, ROSTER_STUDENTS, ADMIN_LIST } from "./firebase-config.js?v=9";
 
     const app = initializeApp(FIREBASE_CONFIG);
     const db = getDatabase(app);
@@ -543,13 +506,12 @@
 
     let selectedGrade = null;
     let selectedClass = null;
-    let candidateStudent = null;
     let lastCheckedStudent = null;
     let isSubmitting = false;
 
     let currentSubscribedDate = null;
-    let isFirstNoticeLoad = true;
-    let lastShownNoticeKey = "";
+    let isNoticeInitialized = false;
+    let lastNoticeSnapshot = "";
     let unsubs = [];
     let todayAttendanceMap = {};
     let todayNoticeData = null;
@@ -561,7 +523,6 @@
     const pad = (n) => String(n).padStart(2, "0");
     const getDateStr = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
     const getTimeStr = (d = new Date()) => `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
-    const getHmStr = (d = new Date()) => `${d.getHours()}시 ${pad(d.getMinutes())}분`;
 
     function escapeHtml(str) {
       return String(str ?? "")
@@ -672,26 +633,26 @@
         if (left > 0) badge.textContent = `${left}초 후 자동 삭제`;
       }, 1000);
 
-      // 5초 뒤 팝업 자동 삭제(숨김 처리)
       noticeAutoCloseTimer = setTimeout(() => {
         closeNoticePopup(false);
       }, 5000);
     }
 
-    function checkAndTriggerTeacherNoticePopup() {
-      if (!todayNoticeData && !todayNotice2Data) return;
-      const sig = JSON.stringify({
-        n1: todayNoticeData ? `${todayNoticeData.tag || ""}|${todayNoticeData.message}|${todayNoticeData.updatedAt || ""}` : "",
-        n2: todayNotice2Data ? `${todayNotice2Data.tag || ""}|${todayNotice2Data.message}|${todayNotice2Data.updatedAt || ""}` : ""
-      });
+    function getNoticeSignature() {
+      const n1 = todayNoticeData ? `${todayNoticeData.tag || ""}|${todayNoticeData.message}|${todayNoticeData.updatedAt || ""}` : "";
+      const n2 = todayNotice2Data ? `${todayNotice2Data.tag || ""}|${todayNotice2Data.message}|${todayNotice2Data.updatedAt || ""}` : "";
+      return `${n1}__${n2}`;
+    }
 
-      if (isFirstNoticeLoad) {
-        lastShownNoticeKey = sig;
+    function checkAndTriggerTeacherNoticePopup() {
+      const sig = getNoticeSignature();
+      if (!isNoticeInitialized) {
+        lastNoticeSnapshot = sig;
+        isNoticeInitialized = true;
         return;
       }
-
-      if (sig && sig !== lastShownNoticeKey) {
-        lastShownNoticeKey = sig;
+      if ((todayNoticeData || todayNotice2Data) && sig !== lastNoticeSnapshot) {
+        lastNoticeSnapshot = sig;
         openNoticePopup("📢 교사가 새 공지를 안내했습니다.");
       }
     }
@@ -710,9 +671,7 @@
 
     document.getElementById("closeNoticePopupBtn").addEventListener("click", () => closeNoticePopup(true));
     document.getElementById("reopenNoticeBtn").addEventListener("click", () => {
-      if (!todayNoticeData && !todayNotice2Data) {
-        return showToast("현재 등록된 공지사항이 없습니다.", false);
-      }
+      if (!todayNoticeData && !todayNotice2Data) return showToast("현재 등록된 공지사항이 없습니다.", false);
       openNoticePopup("오늘 안내된 공지사항");
     });
 
@@ -721,43 +680,25 @@
       for (const fn of unsubs) { if (typeof fn === "function") fn(); }
       unsubs = [];
       currentSubscribedDate = dateStr;
-      isFirstNoticeLoad = true;
-
-      let loaded1 = false;
-      let loaded2 = false;
-      const tryMarkReady = () => {
-        if (loaded1 && loaded2) {
-          checkAndTriggerTeacherNoticePopup();
-          isFirstNoticeLoad = false;
-        }
-      };
+      isNoticeInitialized = false;
+      lastNoticeSnapshot = "";
 
       unsubs.push(onValue(ref(db, `${DB_ATT}/${dateStr}`), (snap) => {
         todayAttendanceMap = snap.val() || {};
-        renderStudentButtons();
+        renderStudentItems();
         refreshMyStatusBanner();
       }, (err) => showToast("실시간 연동 오류: " + err.message, true)));
 
       unsubs.push(onValue(ref(db, `${DB_NOT}/${dateStr}`), (snap) => {
         const v = snap.val();
         todayNoticeData = (v && v.message && String(v.message).trim()) ? v : null;
-        if (!loaded1) {
-          loaded1 = true;
-          tryMarkReady();
-        } else {
-          checkAndTriggerTeacherNoticePopup();
-        }
+        checkAndTriggerTeacherNoticePopup();
       }));
 
       unsubs.push(onValue(ref(db, `${DB_NOT2}/${dateStr}`), (snap) => {
         const v = snap.val();
         todayNotice2Data = (v && v.message && String(v.message).trim()) ? v : null;
-        if (!loaded2) {
-          loaded2 = true;
-          tryMarkReady();
-        } else {
-          checkAndTriggerTeacherNoticePopup();
-        }
+        checkAndTriggerTeacherNoticePopup();
       }));
     }
 
@@ -797,7 +738,8 @@
       });
     }
 
-    function renderStudentButtons() {
+    // 다른 학생 기록을 수정하지 못하도록 조회 전용 카드만 렌더링
+    function renderStudentItems() {
       const grid = document.getElementById("studentGrid");
       const summaryEl = document.getElementById("classLiveSummary");
       grid.innerHTML = "";
@@ -817,97 +759,26 @@
         const timeText = rec?.time ? String(rec.time) : "";
         if (status) checkedCnt++;
 
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = status ? `student-btn status-${status}` : "student-btn";
-        btn.innerHTML = `
+        const item = document.createElement("div");
+        item.className = status ? `student-item status-${status}` : "student-item";
+        item.innerHTML = `
           <span class="stu-num">${escapeHtml(stu.num)}번</span>
           <span class="stu-nm">${escapeHtml(stu.name)}</span>
           <span class="stu-st">${escapeHtml(status || "미출석")}</span>
           ${timeText ? `<span class="stu-tm">${escapeHtml(timeText)}</span>` : ""}
         `;
-        btn.onclick = () => openStudentConfirmModal({ ...stu, grade: selectedGrade, classNo: selectedClass });
-        frag.appendChild(btn);
+        frag.appendChild(item);
       }
 
       grid.appendChild(frag);
       summaryEl.textContent = `${selectedClass}반 ${checkedCnt}/${list.length}명 완료`;
     }
 
-    function openStudentConfirmModal(stu) {
-      if (isSubmitting) return;
-      candidateStudent = stu;
-      const now = new Date();
-      const code = formatStudentCode(stu.grade, stu.classNo, stu.num, stu.name);
-      const key = makeStudentKey(stu.grade, stu.classNo, stu.num, stu.name);
-      const prev = todayAttendanceMap[key];
-
-      document.getElementById("confirmCodeText").textContent = code;
-      document.getElementById("confirmCheckTimeText").textContent = `현재 ${getHmStr(now)}에 출석 처리됩니다.`;
-      document.getElementById("confirmPrevStatusText").textContent = prev?.status
-        ? `기존 기록: ${prev.status} (${prev.time || ""})`
-        : "아직 오늘 출석 기록이 없습니다.";
-
-      const btn = document.getElementById("confirmAttendBtn");
-      btn.disabled = false;
-      btn.textContent = "예, 출석합니다";
-      document.getElementById("studentConfirmModal").style.display = "flex";
-    }
-
-    document.getElementById("cancelConfirmBtn").addEventListener("click", () => {
-      candidateStudent = null;
-      document.getElementById("studentConfirmModal").style.display = "none";
-    });
-
-    document.getElementById("confirmAttendBtn").addEventListener("click", async () => {
-      if (!candidateStudent || isSubmitting) return;
-      isSubmitting = true;
-      const btn = document.getElementById("confirmAttendBtn");
-      btn.disabled = true;
-      btn.textContent = "출석 저장 중...";
-
-      const stu = candidateStudent;
-      const now = new Date();
-      const dateStr = getDateStr(now);
-      const timeStr = getTimeStr(now);
-      const safeKey = makeStudentKey(stu.grade, stu.classNo, stu.num, stu.name);
-      const code = formatStudentCode(stu.grade, stu.classNo, stu.num, stu.name);
-
-      try {
-        await withTimeout(set(ref(db, `${DB_ATT}/${dateStr}/${safeKey}`), {
-          date: dateStr,
-          time: timeStr,
-          grade: String(stu.grade),
-          classNo: String(stu.classNo),
-          num: String(stu.num),
-          name: String(stu.name),
-          status: "출석",
-          updatedAt: `${dateStr} ${timeStr}`
-        }));
-
-        lastCheckedStudent = { ...stu };
-        candidateStudent = null;
-        document.getElementById("studentConfirmModal").style.display = "none";
-        showToast(`${code} 출석 완료 (${timeStr})`, false);
-        refreshMyStatusBanner();
-      } catch (err) {
-        showToast("출석 저장 오류: " + err.message, true);
-        btn.disabled = false;
-        btn.textContent = "예, 출석합니다";
-      } finally {
-        isSubmitting = false;
-      }
-    });
-
     function openEntryModal(role = "student") {
       document.getElementById("stuLoginErr").style.display = "none";
       document.getElementById("admLoginErr").style.display = "none";
       switchRoleTab(role);
       document.getElementById("entryLoginModal").style.display = "flex";
-    }
-
-    function closeEntryModal() {
-      document.getElementById("entryLoginModal").style.display = "none";
     }
 
     function switchRoleTab(role) {
@@ -921,10 +792,11 @@
     document.getElementById("openLoginBtn").addEventListener("click", () => openEntryModal("student"));
     document.getElementById("tabStudentBtn").addEventListener("click", () => switchRoleTab("student"));
     document.getElementById("tabTeacherBtn").addEventListener("click", () => switchRoleTab("teacher"));
-    document.getElementById("closeEntryBtn").addEventListener("click", closeEntryModal);
-    document.getElementById("closeEntryBtn2").addEventListener("click", closeEntryModal);
+    document.getElementById("closeTeacherTabBtn").addEventListener("click", () => switchRoleTab("student"));
 
-    document.getElementById("submitStudentLoginBtn").addEventListener("click", () => {
+    // 학생 로그인 성공 시 즉시 출석 저장
+    document.getElementById("submitStudentLoginBtn").addEventListener("click", async () => {
+      if (isSubmitting) return;
       const codeRaw = document.getElementById("stuCodeInput").value.replace(/\D/g, "").trim();
       const nameRaw = document.getElementById("stuNameInput").value.replace(/\s+/g, "").trim();
       const errBox = document.getElementById("stuLoginErr");
@@ -948,8 +820,45 @@
       }
 
       errBox.style.display = "none";
-      closeEntryModal();
-      openStudentConfirmModal(matched);
+      isSubmitting = true;
+      const btn = document.getElementById("submitStudentLoginBtn");
+      btn.disabled = true;
+      btn.textContent = "출석 처리 중...";
+
+      const now = new Date();
+      const dateStr = getDateStr(now);
+      const timeStr = getTimeStr(now);
+      const safeKey = makeStudentKey(matched.grade, matched.classNo, matched.num, matched.name);
+      const code = formatStudentCode(matched.grade, matched.classNo, matched.num, matched.name);
+
+      try {
+        await withTimeout(set(ref(db, `${DB_ATT}/${dateStr}/${safeKey}`), {
+          date: dateStr,
+          time: timeStr,
+          grade: String(matched.grade),
+          classNo: String(matched.classNo),
+          num: String(matched.num),
+          name: String(matched.name),
+          status: "출석",
+          updatedAt: `${dateStr} ${timeStr}`
+        }));
+
+        lastCheckedStudent = { ...matched };
+        document.getElementById("entryLoginModal").style.display = "none";
+        showToast(`${code} 출석 완료 (${timeStr})`, false);
+        refreshMyStatusBanner();
+
+        if (todayNoticeData || todayNotice2Data) {
+          openNoticePopup(`✓ ${code} · ${timeStr} 출석 완료`);
+        }
+      } catch (err) {
+        errBox.textContent = "출석 저장 오류: " + err.message;
+        errBox.style.display = "block";
+      } finally {
+        isSubmitting = false;
+        btn.disabled = false;
+        btn.textContent = "로그인 및 바로 출석";
+      }
     });
 
     document.getElementById("submitTeacherLoginBtn").addEventListener("click", () => {
@@ -1018,7 +927,7 @@
         remove(ref(db, `${DB_ACK}/${dStr}`))
       ]);
       lastCheckedStudent = null;
-      lastShownNoticeKey = "";
+      lastNoticeSnapshot = "";
       refreshMyStatusBanner();
       showToast(`${dStr} 테스트 데이터를 비웠습니다.`, false);
     });
@@ -1026,7 +935,7 @@
     function selectClass(classNo, btnEl) {
       selectedClass = classNo;
       highlightButtons("classGrid", btnEl);
-      renderStudentButtons();
+      renderStudentItems();
     }
 
     function renderClassButtons(classesByGrade) {
@@ -1058,7 +967,7 @@
           selectedClass = null;
           highlightButtons("gradeGrid", btn);
           renderClassButtons(classesByGrade);
-          renderStudentButtons();
+          renderStudentItems();
         };
         gradeGrid.appendChild(btn);
       }

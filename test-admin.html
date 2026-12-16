@@ -495,7 +495,7 @@
 </head>
 <body>
   <div class="test-ribbon">
-    <span>🧪 [테스트] 교사모드 전체 수정 버전</span>
+    <span>🧪 [테스트] 교사모드 · TEST DB 분리됨</span>
     <a href="./admin.html" style="font-size:12px; font-weight:800; color:#92400e; text-decoration:none;">실제 교사모드 →</a>
   </div>
 
@@ -516,7 +516,7 @@
     <button type="button" class="primary" id="loginBtn" style="width:100%; padding:12px;">테스트 교사모드 입장</button>
     <div class="login-msg" id="loginMsgBox"></div>
     <div style="margin-top:14px; text-align:center;">
-      <a href="./test-index.html" style="font-size:13px; color:var(--muted); text-decoration:none;">← 테스트 학생 화면으로 돌아가기</a>
+      <a href="./test-index.html" style="font-size:13px; color:var(--muted); text-decoration:none;">← 테스트 학생 출석 화면으로 돌아가기</a>
     </div>
   </div>
 
@@ -578,13 +578,11 @@
         <span id="dateModeHint" style="font-size:12px; color:var(--muted);"></span>
       </div>
 
-      <!-- 날짜별 공지 이력 (날짜 클릭 시 해당 날짜 조회 + 공지별 수정/삭제 버튼) -->
       <div class="past-notices-drawer" id="pastNoticesDrawer"></div>
 
-      <!-- 1차 활동 공지사항 -->
       <div class="notice-box">
         <div class="notice-box-title">
-          <span id="noticeDateLabel">📢 선택한 날짜 활동 공지사항</span>
+          <span id="noticeDateLabel">📢 선택한 날짜 테스트 활동 공지사항</span>
           <span id="noticeSavedStatus" style="font-size:12px; font-weight:700;"></span>
         </div>
 
@@ -620,10 +618,9 @@
         </div>
       </div>
 
-      <!-- 중요 공지사항 (admin 계정 전체 수정·삭제 권한) -->
       <div class="notice-box secondary" id="secondaryNoticeBox">
         <div class="notice-box-title">
-          <span id="notice2DateLabel">📌 선택한 날짜 중요 공지사항</span>
+          <span id="notice2DateLabel">📌 선택한 날짜 테스트 중요 공지사항</span>
           <span id="notice2SavedStatus" style="font-size:12px; font-weight:700;"></span>
         </div>
         <textarea class="notice-input secondary" id="notice2Textarea" placeholder="선택한 날짜의 중요 공지사항을 입력하거나 수정하세요."></textarea>
@@ -685,7 +682,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import { getDatabase, ref, set, remove, get, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
-    import { FIREBASE_CONFIG, ADMIN_PIN, SUPER_ADMIN, ROSTER_STUDENTS, ADMIN_LIST } from "./firebase-config.js?v=16";
+    import { FIREBASE_CONFIG, ADMIN_PIN, SUPER_ADMIN, ROSTER_STUDENTS, ADMIN_LIST } from "./firebase-config.js?v=20";
 
     const app = initializeApp(FIREBASE_CONFIG);
     const db = getDatabase(app);
@@ -706,6 +703,7 @@
     let pendingStudent = null;
     let selectedClassKey = "";
     let toastTimeout = null;
+    let currentSessionState = { auth: false, role: "", user: "", classRaw: "" };
 
     const pad = (n) => String(n).padStart(2, "0");
 
@@ -718,8 +716,39 @@
       return document.getElementById("selectedDateInput").value || getTodayStr();
     }
 
-    const isSuperAdmin = () => sessionStorage.getItem("test_att_admin_role") === "super";
-    const getCurrentActorName = () => sessionStorage.getItem("test_att_admin_user") || (isSuperAdmin() ? "admin" : "교사");
+    function saveAuthSession(role, user, classRaw) {
+      currentSessionState = { auth: true, role, user, classRaw };
+      try {
+        sessionStorage.setItem("test_att_admin_auth", "true");
+        sessionStorage.setItem("test_att_admin_role", role);
+        sessionStorage.setItem("test_att_admin_user", user);
+        sessionStorage.setItem("test_att_admin_class", classRaw);
+      } catch {}
+    }
+
+    function loadAuthSession() {
+      try {
+        if (sessionStorage.getItem("test_att_admin_auth") === "true") {
+          currentSessionState = {
+            auth: true,
+            role: sessionStorage.getItem("test_att_admin_role") || "",
+            user: sessionStorage.getItem("test_att_admin_user") || "",
+            classRaw: sessionStorage.getItem("test_att_admin_class") || ""
+          };
+        }
+      } catch {}
+      return currentSessionState;
+    }
+
+    function clearAuthSession() {
+      currentSessionState = { auth: false, role: "", user: "", classRaw: "" };
+      try {
+        ["test_att_admin_auth", "test_att_admin_role", "test_att_admin_user", "test_att_admin_class"].forEach((k) => sessionStorage.removeItem(k));
+      } catch {}
+    }
+
+    const isSuperAdmin = () => currentSessionState.role === "super";
+    const getCurrentActorName = () => currentSessionState.user || (isSuperAdmin() ? "admin" : "교사");
 
     function escapeHtml(str) {
       return String(str ?? "")
@@ -908,7 +937,7 @@
       );
 
       let defaultKey = items.length > 0 ? `${items[0].grade}|${items[0].classNo}` : "";
-      const admCls = String(sessionStorage.getItem("test_att_admin_class") || "").trim();
+      const admCls = String(currentSessionState.classRaw || "").trim();
       if (admCls) {
         const matched = items.find((it) =>
           it.classNo === admCls ||
@@ -1106,42 +1135,42 @@
     }
 
     function handleLogin(clsInput, nameInput, pinInput, onSuccess, onError) {
-      const cleanName = nameInput.replace(/\s+/g, "").trim();
-      const cleanPin = pinInput.trim();
-      const superName = String(SUPER_ADMIN?.name || "admin").replace(/\s+/g, "").trim();
+      const cleanCls = String(clsInput || "").replace(/\s+/g, "").trim();
+      const cleanName = String(nameInput || "").replace(/\s+/g, "").trim();
+      const cleanPin = String(pinInput || "").trim();
+
+      const superName = String(SUPER_ADMIN?.name || "admin").replace(/\s+/g, "").trim().toLowerCase();
       const superPin = String(SUPER_ADMIN?.pin || "1111").trim();
 
-      if (cleanName === superName && cleanPin === superPin) {
-        sessionStorage.setItem("test_att_admin_auth", "true");
-        sessionStorage.setItem("test_att_admin_role", "super");
-        sessionStorage.setItem("test_att_admin_user", "admin");
-        sessionStorage.setItem("test_att_admin_class", "");
+      if (cleanName.toLowerCase() === superName && cleanPin === superPin) {
+        saveAuthSession("super", "admin", "");
         return onSuccess();
       }
 
-      if (cleanPin !== String(ADMIN_PIN).trim()) {
+      if (cleanPin !== String(ADMIN_PIN || "").trim()) {
         return onError("PIN 번호가 일치하지 않습니다.");
       }
 
-      const matched = ADMIN_LIST.find((item) => {
-        const rowCls = String(item.classRaw || "").trim();
+      const list = Array.isArray(ADMIN_LIST) ? ADMIN_LIST : [];
+      const matched = list.find((item) => {
+        const rowCls = String(item.classRaw || "").replace(/\s+/g, "").trim();
         const rowName = String(item.name || "").replace(/\s+/g, "").trim();
         const normCls = /^\d{3}$/.test(rowCls) ? String(parseInt(rowCls.slice(1), 10)) : rowCls;
-        return (clsInput === rowCls || clsInput === normCls) && cleanName === rowName;
+        const clsMatch = !cleanCls || cleanCls === rowCls || cleanCls === normCls;
+        return clsMatch && cleanName === rowName;
       });
 
-      if (!matched) return onError("교사 명단에서 반과 이름을 찾을 수 없습니다.");
+      if (!matched) {
+        return onError("교사 명단에서 반과 이름을 찾을 수 없습니다.");
+      }
 
-      sessionStorage.setItem("test_att_admin_auth", "true");
-      sessionStorage.setItem("test_att_admin_role", "teacher");
-      sessionStorage.setItem("test_att_admin_user", `${matched.classRaw} ${matched.name}`);
-      sessionStorage.setItem("test_att_admin_class", matched.classRaw);
+      saveAuthSession("teacher", `${matched.classRaw} ${matched.name}`, matched.classRaw);
       onSuccess();
     }
 
     document.getElementById("loginBtn").addEventListener("click", () => {
       handleLogin(
-        document.getElementById("loginClass").value.trim(),
+        document.getElementById("loginClass").value,
         document.getElementById("loginName").value,
         document.getElementById("loginPin").value,
         showDashboard,
@@ -1151,7 +1180,7 @@
 
     document.getElementById("logoutBtn").addEventListener("click", () => {
       clearSubscriptions();
-      ["test_att_admin_auth", "test_att_admin_role", "test_att_admin_user", "test_att_admin_class"].forEach((k) => sessionStorage.removeItem(k));
+      clearAuthSession();
       document.getElementById("adminDashboard").style.display = "none";
       document.getElementById("authBox").style.display = "block";
       document.getElementById("loginPin").value = "";
@@ -1163,7 +1192,7 @@
 
     async function renderPastNoticesDrawer() {
       const drawer = document.getElementById("pastNoticesDrawer");
-      drawer.innerHTML = "날짜별 공지 이력을 불러오는 중...";
+      drawer.innerHTML = "날짜별 테스트 공지 이력을 불러오는 중...";
 
       try {
         const [snap1, snap2] = await withTimeout(Promise.all([get(ref(db, DB_NOT)), get(ref(db, DB_NOT2))]));
@@ -1394,7 +1423,7 @@
       });
     });
 
-    if (sessionStorage.getItem("test_att_admin_auth") === "true") {
+    if (loadAuthSession().auth) {
       showDashboard();
     }
   </script>

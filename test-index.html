@@ -19,12 +19,6 @@
       --err-bg: #fef2f2;
       --err-bd: #ef4444;
       --err-tx: #b91c1c;
-      --warn-bg: #fffbeb;
-      --warn-bd: #f59e0b;
-      --warn-tx: #92400e;
-      --sub-bg: #eff6ff;
-      --sub-bd: #3b82f6;
-      --sub-tx: #1e3a8a;
       --test-bg: #fef3c7;
       --test-bd: #d97706;
       --test-tx: #92400e;
@@ -537,7 +531,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import { getDatabase, ref, set, push, remove, get, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
-    import { FIREBASE_CONFIG, ADMIN_PIN, SUPER_ADMIN, ROSTER_STUDENTS, ADMIN_LIST } from "./firebase-config.js?v=6";
+    import { FIREBASE_CONFIG, ADMIN_PIN, SUPER_ADMIN, ROSTER_STUDENTS, ADMIN_LIST } from "./firebase-config.js?v=7";
 
     const app = initializeApp(FIREBASE_CONFIG);
     const db = getDatabase(app);
@@ -919,11 +913,11 @@
       const superPin = String(SUPER_ADMIN?.pin || "1111").trim();
 
       if (nameInput === superName && pinInput === superPin) {
-        sessionStorage.setItem("att_admin_auth", "true");
-        sessionStorage.setItem("att_admin_role", "super");
-        sessionStorage.setItem("att_admin_user", "관리자");
-        sessionStorage.setItem("att_admin_class", "");
-        window.location.href = "./admin.html";
+        sessionStorage.setItem("test_att_admin_auth", "true");
+        sessionStorage.setItem("test_att_admin_role", "super");
+        sessionStorage.setItem("test_att_admin_user", "관리자");
+        sessionStorage.setItem("test_att_admin_class", "");
+        window.location.href = "./test-admin.html";
         return;
       }
 
@@ -946,11 +940,11 @@
         return;
       }
 
-      sessionStorage.setItem("att_admin_auth", "true");
-      sessionStorage.setItem("att_admin_role", "teacher");
-      sessionStorage.setItem("att_admin_user", `${matched.classRaw} ${matched.name}`);
-      sessionStorage.setItem("att_admin_class", matched.classRaw);
-      window.location.href = "./admin.html";
+      sessionStorage.setItem("test_att_admin_auth", "true");
+      sessionStorage.setItem("test_att_admin_role", "teacher");
+      sessionStorage.setItem("test_att_admin_user", `${matched.classRaw} ${matched.name}`);
+      sessionStorage.setItem("test_att_admin_class", matched.classRaw);
+      window.location.href = "./test-admin.html";
     });
 
     document.getElementById("seedTestNoticeBtn").addEventListener("click", async () => {
@@ -971,7 +965,7 @@
         remove(ref(db, `${DB_ACK}/${dStr}`))
       ]);
       lastCheckedStudent = null;
-      refreshMyStatusBanner();
+      refreshBanner();
       showToast(`${dStr} 테스트 데이터를 비웠습니다.`, false);
     });
 
